@@ -1,209 +1,161 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Icon from './components/Icon';
+import { Busy, ErrorNote, PageHeader } from './components/ui';
+import { api } from './lib/api';
+import { dayKey } from './lib/dates';
+import { EMPTY } from './lib/progress';
+import { uid, useStore } from './lib/store';
+import { tileStyle } from './lib/tiles';
+import { startTimer } from './lib/timer';
+import { toast } from './lib/toast';
+
+const QUADRANTS = [
+  { key: 'urgent_important', title: 'Do now', hint: 'Urgent and important', tone: 'peach' },
+  { key: 'not_urgent_important', title: 'Schedule', hint: 'Important, not urgent', tone: 'sage' },
+  { key: 'urgent_not_important', title: 'Keep it short', hint: 'Urgent, not important', tone: 'sand' },
+  { key: 'not_urgent_not_important', title: 'Drop or later', hint: 'Neither', tone: 'clay' },
+];
+
+const REFLECTIONS = [
+  ['q1_deadlines', 'Which have hard deadlines?', 'Physics test on Friday'],
+  ['q2_goal_impact', 'Which move your marks the most?', 'Organic chemistry, my weak area'],
+  ['q3_postpone', 'What can wait a week?', 'Cleaning up old notes'],
+  ['q6_consequences', 'What hurts most if you skip it?', 'Assignment has 20 marks'],
+];
 
 const EisenhowerMatrix = () => {
-    const [tasks, setTasks] = useState("");
-    const [answers, setAnswers] = useState({
-        q1_deadlines: "",
-        q2_goal_impact: "",
-        q3_postpone: "",
-        q4_delegate: "",
-        q5_mental_load: "",
-        q6_consequences: "",
-        q7_priority_preference: ""
+  const navigate = useNavigate();
+  const [saved, setTasks] = useStore('tasks', EMPTY);
+  const [matrix, setMatrix] = useStore('matrix', null);
+  const [text, setText] = useState(() => saved.filter((t) => !t.completed).map((t) => t.text).join('\n'));
+  const [answers, setAnswers] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [dragging, setDragging] = useState(null);
+
+  const list = [...new Set(text.split('\n').map((t) => t.trim()).filter(Boolean))];
+
+  const sortWithAi = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await api('/eisenhower/generate', { tasks: list, answers });
+      setMatrix(data);
+      setTimeout(() => document.getElementById('matrix')?.scrollIntoView({ behavior: 'smooth' }), 50);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Works without the AI: deadlines and priority from My Tasks decide the box
+  const sortMyself = () => {
+    const soon = dayKey(Date.now() + 2 * 86_400_000);
+    const next = Object.fromEntries(QUADRANTS.map((q) => [q.key, []]));
+    list.forEach((item) => {
+      const task = saved.find((t) => t.text === item);
+      const urgent = Boolean(task?.due && task.due <= soon);
+      const important = task ? task.priority !== 'low' : true;
+      next[`${urgent ? 'urgent' : 'not_urgent'}_${important ? 'important' : 'not_important'}`].push(item);
     });
-    const [matrix, setMatrix] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+    setMatrix(next);
+  };
 
-    const handleTaskChange = (e) => setTasks(e.target.value);
+  const moveTo = (item, key) => {
+    if (!item) return;
+    setMatrix((current) => {
+      const next = Object.fromEntries(QUADRANTS.map((q) => [q.key, current[q.key].filter((t) => t !== item)]));
+      next[key].push(item);
+      return next;
+    });
+  };
 
-    const handleAnswerChange = (e) => {
-        setAnswers({ ...answers, [e.target.name]: e.target.value });
-    };
+  const saveToTasks = () => {
+    const priorities = { urgent_important: 'high', not_urgent_important: 'normal', urgent_not_important: 'normal', not_urgent_not_important: 'low' };
+    setTasks((tasks) => {
+      const next = [...tasks];
+      QUADRANTS.forEach(({ key }) => matrix[key].forEach((item) => {
+        const index = next.findIndex((t) => t.text === item && !t.completed);
+        const change = { priority: priorities[key], ...(key === 'urgent_important' ? { due: next[index]?.due || dayKey() } : {}) };
+        if (index === -1) next.push({ id: uid(), text: item, completed: false, createdAt: Date.now(), ...change });
+        else next[index] = { ...next[index], ...change };
+      }));
+      return next;
+    });
+    toast('Priorities saved to Tasks', { type: 'success', action: { label: 'Open', run: () => navigate('/todo') } });
+  };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-        setError("");
-        setMatrix(null);
+  return (
+    <>
+      <PageHeader title="Priorities">Sort a pile of work by what is urgent and what matters. Start at the top left.</PageHeader>
 
-        const taskList = tasks.split('\n').filter(t => t.trim() !== "");
-
-        if (taskList.length === 0) {
-            setError("Please enter at least one task.");
-            setLoading(false);
-            return;
-        }
-
-        try {
-            const token = localStorage.getItem("token");
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/eisenhower/generate`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify({
-                    tasks: taskList,
-                    answers: answers
-                })
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                setMatrix(data.data);
-            } else {
-                setError(data.message || "Failed to generate matrix");
-            }
-        } catch (err) {
-            console.error(err);
-            setError("Server error");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div className="w-full flex flex-col items-center gap-10">
-            {/* Input Section */}
-            <div className={`w-full transition-all duration-700 ease-in-out ${matrix ? 'opacity-80 scale-95 max-w-4xl' : 'opacity-100 scale-100 max-w-6xl'}`}>
-                <div className="card bg-base-100/60 backdrop-blur-2xl shadow-2xl border border-base-300 relative overflow-hidden">
-                    {/* Glowing Border Beam Effect */}
-                    <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-primary via-accent to-secondary opacity-20 blur-xl animate-pulse -z-10"></div>
-                    
-                    <div className="card-body p-8">
-                        <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-                            <span className="text-primary">⚡</span> 
-                            <span>AI Priority Engine</span>
-                        </h2>
-
-                        <div className="flex flex-col lg:flex-row gap-8">
-                            <div className="flex-1">
-                                <label className="label font-bold text-base-content/80">1. Brain-Dump Your Tasks</label>
-                                <textarea
-                                    className="textarea textarea-bordered textarea-primary w-full h-48 bg-base-200/50 focus:bg-base-100 transition-all text-lg resize-none shadow-inner"
-                                    placeholder="Enter tasks (one per line)...&#10;Study Physics Chapter 1&#10;Email Professor&#10;Buy Groceries"
-                                    value={tasks}
-                                    onChange={handleTaskChange}
-                                />
-                            </div>
-
-                            <div className="flex-1 flex flex-col gap-4">
-                                <label className="label font-bold text-base-content/80">2. Context & Reflection (Optional)</label>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 h-48 overflow-y-auto pr-2 custom-scrollbar">
-                                    <input className="input input-sm input-bordered w-full bg-base-200/50 focus:border-primary" name="q1_deadlines" placeholder="Any hard deadlines?" value={answers.q1_deadlines} onChange={handleAnswerChange} />
-                                    <input className="input input-sm input-bordered w-full bg-base-200/50 focus:border-primary" name="q2_goal_impact" placeholder="High impact on goals?" value={answers.q2_goal_impact} onChange={handleAnswerChange} />
-                                    <input className="input input-sm input-bordered w-full bg-base-200/50 focus:border-primary" name="q3_postpone" placeholder="Can it wait?" value={answers.q3_postpone} onChange={handleAnswerChange} />
-                                    <input className="input input-sm input-bordered w-full bg-base-200/50 focus:border-primary" name="q4_delegate" placeholder="Can you delegate?" value={answers.q4_delegate} onChange={handleAnswerChange} />
-                                    <input className="input input-sm input-bordered w-full bg-base-200/50 focus:border-primary" name="q5_mental_load" placeholder="High mental load?" value={answers.q5_mental_load} onChange={handleAnswerChange} />
-                                    <input className="input input-sm input-bordered w-full bg-base-200/50 focus:border-primary" name="q6_consequences" placeholder="Consequences of ignoring?" value={answers.q6_consequences} onChange={handleAnswerChange} />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="mt-8 flex flex-col items-center">
-                            <button 
-                                className="btn btn-primary btn-lg rounded-full w-full sm:w-80 shadow-[0_0_20px_rgba(16,97,45,0.5)] hover:shadow-[0_0_30px_rgba(16,97,45,0.8)] border-none text-lg tracking-wide group relative overflow-hidden" 
-                                onClick={handleSubmit} 
-                                disabled={loading}
-                            >
-                                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
-                                {loading ? <span className="loading loading-spinner loading-md"></span> : "Generate Matrix"}
-                            </button>
-                            {error && <p className="text-error mt-4 font-medium animate-pulse">{error}</p>}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Matrix Output Section */}
-            {matrix && (
-                <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in-up">
-                    
-                    {/* Quadrant 1 */}
-                    <div className="card bg-error/10 border border-error/20 shadow-[0_8px_30px_rgb(0,0,0,0.12)] backdrop-blur-md hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(255,0,0,0.2)] hover:border-error/50 transition-all duration-500 group overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-error/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                        <div className="card-body relative z-10">
-                            <h3 className="card-title text-error font-extrabold text-xl mb-4 border-b border-error/20 pb-2">
-                                🔥 Urgent & Important
-                                <span className="text-xs font-normal ml-auto badge badge-error badge-outline">Do Now</span>
-                            </h3>
-                            <ul className="space-y-2">
-                                {matrix.urgent_important.map((t, i) => (
-                                    <li key={i} className="flex items-start gap-3 bg-base-100/50 p-3 rounded-xl shadow-sm border border-base-200">
-                                        <input type="checkbox" className="checkbox checkbox-error checkbox-sm mt-1 rounded-full" />
-                                        <span className="text-base-content/90 font-medium">{t}</span>
-                                    </li>
-                                ))}
-                                {matrix.urgent_important.length === 0 && <p className="text-base-content/40 italic">No tasks here.</p>}
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Quadrant 2 */}
-                    <div className="card bg-info/10 border border-info/20 shadow-[0_8px_30px_rgb(0,0,0,0.12)] backdrop-blur-md hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(0,200,255,0.2)] hover:border-info/50 transition-all duration-500 group overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-info/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                        <div className="card-body relative z-10">
-                            <h3 className="card-title text-info font-extrabold text-xl mb-4 border-b border-info/20 pb-2">
-                                📅 Not Urgent & Important
-                                <span className="text-xs font-normal ml-auto badge badge-info badge-outline">Schedule</span>
-                            </h3>
-                            <ul className="space-y-2">
-                                {matrix.not_urgent_important.map((t, i) => (
-                                    <li key={i} className="flex items-start gap-3 bg-base-100/50 p-3 rounded-xl shadow-sm border border-base-200">
-                                        <input type="checkbox" className="checkbox checkbox-info checkbox-sm mt-1 rounded-full" />
-                                        <span className="text-base-content/90 font-medium">{t}</span>
-                                    </li>
-                                ))}
-                                {matrix.not_urgent_important.length === 0 && <p className="text-base-content/40 italic">No tasks here.</p>}
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Quadrant 3 */}
-                    <div className="card bg-warning/10 border border-warning/20 shadow-[0_8px_30px_rgb(0,0,0,0.12)] backdrop-blur-md hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(255,165,0,0.2)] hover:border-warning/50 transition-all duration-500 group overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-warning/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                        <div className="card-body relative z-10">
-                            <h3 className="card-title text-warning font-extrabold text-xl mb-4 border-b border-warning/20 pb-2">
-                                🤝 Urgent & Not Important
-                                <span className="text-xs font-normal ml-auto badge badge-warning badge-outline">Delegate</span>
-                            </h3>
-                            <ul className="space-y-2">
-                                {matrix.urgent_not_important.map((t, i) => (
-                                    <li key={i} className="flex items-start gap-3 bg-base-100/50 p-3 rounded-xl shadow-sm border border-base-200">
-                                        <input type="checkbox" className="checkbox checkbox-warning checkbox-sm mt-1 rounded-full" />
-                                        <span className="text-base-content/90 font-medium">{t}</span>
-                                    </li>
-                                ))}
-                                {matrix.urgent_not_important.length === 0 && <p className="text-base-content/40 italic">No tasks here.</p>}
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Quadrant 4 */}
-                    <div className="card bg-base-200/50 border border-base-300 shadow-[0_8px_30px_rgb(0,0,0,0.12)] backdrop-blur-md hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] hover:border-base-content/30 transition-all duration-500 group overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-base-content/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                        <div className="card-body relative z-10">
-                            <h3 className="card-title text-base-content/70 font-extrabold text-xl mb-4 border-b border-base-300 pb-2">
-                                🗑️ Not Urgent & Not Important
-                                <span className="text-xs font-normal ml-auto badge badge-ghost">Delete</span>
-                            </h3>
-                            <ul className="space-y-2">
-                                {matrix.not_urgent_not_important.map((t, i) => (
-                                    <li key={i} className="flex items-start gap-3 bg-base-100/30 p-3 rounded-xl shadow-sm border border-base-200 opacity-60 line-through">
-                                        <span className="text-base-content/60 font-medium">{t}</span>
-                                    </li>
-                                ))}
-                                {matrix.not_urgent_not_important.length === 0 && <p className="text-base-content/40 italic">No tasks here.</p>}
-                            </ul>
-                        </div>
-                    </div>
-
-                </div>
-            )}
+      <form onSubmit={sortWithAi} className="sheet p-5 sm:p-6 grid lg:grid-cols-2 gap-x-8 gap-y-5">
+        <div className="flex flex-col">
+          <label className="label-text-strong" htmlFor="matrix-tasks">Everything on your plate, one per line</label>
+          <textarea id="matrix-tasks" className="field flex-1 min-h-[11rem]" value={text} onChange={(e) => setText(e.target.value)} placeholder={'Study physics chapter 1\nEmail the professor\nFinish lab record'} />
         </div>
-    );
+        <fieldset className="space-y-3">
+          <legend className="label-text-strong">Help Banku decide (optional)</legend>
+          {REFLECTIONS.map(([key, label, example]) => (
+            <div key={key}>
+              <label className="block mb-1" htmlFor={key}>{label}</label>
+              <input id={key} className="field py-1.5" value={answers[key] || ''} placeholder={example} maxLength={300} onChange={(e) => setAnswers({ ...answers, [key]: e.target.value })} />
+            </div>
+          ))}
+        </fieldset>
+        <div className="lg:col-span-2 space-y-3">
+          <ErrorNote>{error}</ErrorNote>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-primary" disabled={busy || !list.length}>{busy ? <Busy>Sorting</Busy> : <><Icon name="spark" /> Sort with Banku</>}</button>
+            <button type="button" className="btn btn-outline" disabled={busy || !list.length} onClick={sortMyself}>Sort by due date and priority</button>
+          </div>
+        </div>
+      </form>
+
+      {matrix && (
+        <section id="matrix" className="mt-9 scroll-mt-20">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="text-2xl font-bold">Your matrix</h2>
+            <div className="flex gap-2">
+              <button className="btn btn-sm btn-ghost" onClick={() => setMatrix(null)}>Clear</button>
+              <button className="btn btn-sm btn-primary" onClick={saveToTasks}>Save to Tasks</button>
+            </div>
+          </div>
+          <div className="grid md:grid-cols-2 gap-3 md:gap-5">
+            {QUADRANTS.map(({ key, title, hint, tone }) => (
+              <div
+                key={key}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => { moveTo(dragging, key); setDragging(null); }}
+                className="tile p-5 min-h-[9.5rem]"
+                style={tileStyle(tone)}
+              >
+                <h3 className="text-2xl font-bold">{title}</h3>
+                <p className="mb-3">{hint}</p>
+                <ul className="space-y-2">
+                  {matrix[key].map((item) => (
+                    <li key={item} draggable onDragStart={() => setDragging(item)} className="flex items-center gap-2 rounded-2xl bg-base-100 text-base-content pl-3.5 pr-1.5 py-1.5 cursor-grab active:cursor-grabbing">
+                      <span className="flex-1 min-w-0 break-words">{item}</span>
+                      <select className="bg-transparent rounded-md py-1 text-[0.95rem] max-w-[6.5rem]" aria-label={`Move ${item}`} value={key} onChange={(e) => moveTo(item, e.target.value)}>
+                        {QUADRANTS.map((q) => <option key={q.key} value={q.key} className="bg-base-100">{q.title}</option>)}
+                      </select>
+                      {key === 'urgent_important' && (
+                        <button className="btn btn-ghost btn-sm btn-circle" aria-label={`Focus on ${item}`} title="Start a focus session" onClick={() => { startTimer({ task: item }); navigate('/pomodoro'); }}><Icon name="timer" size={18} /></button>
+                      )}
+                    </li>
+                  ))}
+                  {matrix[key].length === 0 && <li>Nothing here.</li>}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
 };
 
 export default EisenhowerMatrix;

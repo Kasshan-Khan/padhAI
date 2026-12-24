@@ -1,13 +1,23 @@
-<html lang="en" data-theme="padhai-dark">
+<!doctype html>
+<html lang="en" data-theme="padhai-light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="padhAI — AI-powered learning platform with personalized tutoring, smart study planning, and instant note summarization." />
-    <title>padhAI — AI-Powered Learning</title>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="padhAI turns lectures and PDFs into notes, flashcards and practice questions, and plans your study day. For JEE, NEET and engineering students." />
+    <title>padhAI: study smarter with Banku</title>
+    <script>
+      // Set the saved theme before the first paint, so dark mode never flashes light
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('theme') || 'padhai-light';
+      } catch { /* storage blocked: keep the default */ }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>

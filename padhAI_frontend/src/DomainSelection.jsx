@@ -1,72 +1,49 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './LoginSignup.css'; // Reuse existing styles for consistency
+import AuthLayout from './components/AuthLayout';
+import { ErrorNote } from './components/ui';
+import { api } from './lib/api';
+import { DOMAINS, setSession } from './lib/session';
 
 const DomainSelection = () => {
-    const navigate = useNavigate();
-    const [selectedDomain, setSelectedDomain] = useState("");
-    const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState('');
+  const [error, setError] = useState('');
 
-    const handleSelect = async (domain) => {
-        setSelectedDomain(domain);
-        setLoading(true);
-        const token = localStorage.getItem("token");
+  const choose = async (domain) => {
+    setSelected(domain);
+    setError('');
+    try {
+      setSession(await api('/auth/domain', { domain }));
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setError(err.message);
+      setSelected('');
+    }
+  };
 
-        if (!token) {
-            alert("Please login first");
-            navigate("/login");
-            return;
-        }
-
-        try {
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/domain`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify({ domain })
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                localStorage.setItem("userDomain", domain);
-                navigate("/space");
-            } else {
-                alert(data.msg || "Failed to update domain");
-            }
-        } catch (error) {
-            console.error(error);
-            alert("Error updating domain");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div className="mainContainer">
-            <div className="loginsignup-container" style={{ height: 'auto', padding: '50px', maxWidth: '800px' }}>
-                <div className="loginsignup-header">
-                    <h1 className="text_ab_ab_sngup" style={{ marginBottom: '30px' }}>Select Your Goal</h1>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%', alignItems: 'center' }}>
-                    {["JEE", "NEET", "ENGINEERING"].map((domain) => (
-                        <button
-                            key={domain}
-                            className="loginsignup-submit"
-                            style={{ width: '300px', backgroundColor: '#10612d' }}
-                            onClick={() => handleSelect(domain)}
-                            disabled={loading}
-                        >
-                            {loading && selectedDomain === domain ? "Updating..." : domain}
-                        </button>
-                    ))}
-                </div>
-            </div>
-        </div>
-    );
+  return (
+    <AuthLayout title="What are you studying for?" intro="This picks your lectures, teachers and questions. You can change it later in Settings.">
+      <div className="space-y-4">
+        <ErrorNote>{error}</ErrorNote>
+        {Object.entries(DOMAINS).map(([key, { full, blurb }], i) => (
+          <button
+            key={key}
+            type="button"
+            disabled={Boolean(selected)}
+            onClick={() => choose(key)}
+            className={`option w-full gap-4 px-5 py-4 ${selected === key ? 'option-chosen' : ''}`}
+          >
+            <span className={`bubble ${selected === key ? 'bubble-filled animate-fill-bubble' : ''}`} style={{ '--bubble': '2.25rem' }}>{'ABC'[i]}</span>
+            <span>
+              <span className="block font-display font-bold text-xl leading-tight">{full}</span>
+              <span className="muted">{blurb}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </AuthLayout>
+  );
 };
 
 export default DomainSelection;

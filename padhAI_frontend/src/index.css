@@ -3,16 +3,236 @@
 @tailwind utilities;
 
 @layer base {
+  html[data-theme] { @apply bg-base-100; }
+  html {
+    scroll-padding-top: 5rem;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
     @apply font-sans antialiased text-base-content bg-base-100;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  h1, h2, h3 {
+    @apply font-display;
+    text-wrap: balance;
+    line-height: 1.12;
+  }
+  :focus-visible {
+    outline: 3px solid oklch(var(--p));
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: oklch(var(--p) / 0.24);
   }
 }
 
-@layer utilities {
-  .animation-delay-2000 {
-    animation-delay: 2s;
+@layer components {
+  .page { @apply max-w-[74rem] mx-auto px-4 lg:px-8; }
+
+  /* A quiet panel. Fields and answers inside it are white. */
+  .sheet { @apply bg-panel rounded-card; }
+
+  /* A panel in one of the four paper colours. --c and --t come from tileStyle(). */
+  .tile {
+    @apply rounded-card;
+    background: var(--c);
+    color: var(--t);
   }
-  .animation-delay-4000 {
-    animation-delay: 4s;
+  .press { transition: filter 0.15s; }
+  .press:hover { filter: brightness(0.965); }
+  [data-theme='padhai-dark'] .press:hover { filter: brightness(1.14); }
+
+  /* A picture tile: a drawing, a name and one short line */
+  .way {
+    @apply flex flex-col w-full h-full rounded-[20px] md:rounded-card px-4 pt-3 pb-4 md:px-[1.375rem] md:pt-4 md:pb-5 text-left
+      text-[0.9375rem] md:text-[1.0625rem] leading-snug;
+    background: var(--c);
+    color: var(--t);
   }
+  .way svg {
+    @apply w-full mb-2.5;
+    max-height: 8rem;
+    transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .way:hover svg { transform: translateY(-5px); }
+  .way-title { @apply font-display font-bold text-xl md:text-2xl leading-tight mb-0.5; }
+  @media (min-width: 768px) {
+    /* The same tile lying down, for pages with room */
+    .way-wide {
+      display: grid;
+      grid-template-columns: 1fr 46%;
+      align-content: center;
+      column-gap: 1rem;
+      padding: 2.25rem 1.5rem 2.25rem 2.25rem;
+    }
+    .way-wide svg { grid-area: 1 / 2 / 3 / 3; align-self: center; max-height: 12.5rem; margin: 0; }
+    .way-wide .way-title { align-self: end; font-size: 1.875rem; }
+  }
+
+  /* The sunrise scene */
+  .scene {
+    @apply relative overflow-hidden rounded-card md:rounded-[28px];
+    background: linear-gradient(var(--sky-1), var(--sky-2) 85%);
+  }
+  .hills { @apply hidden md:block absolute inset-0 w-full h-full; }
+  .hills-small { @apply block md:hidden w-full h-[12.5rem] mt-1.5; }
+  /* A row of cards that slides sideways (Row.jsx). It runs to the edge of the page, so cards never look cut off. */
+  .row {
+    @apply flex gap-3 md:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth -mx-4 px-4 scroll-px-4 lg:-mx-8 lg:px-8 lg:scroll-px-8 -my-1 py-1;
+    scrollbar-width: none;
+  }
+  .row::-webkit-scrollbar { display: none; }
+  .row > li { @apply shrink-0 snap-start; }
+  .row-drag { @apply snap-none cursor-grabbing select-none; scroll-behavior: auto; }
+  .row-drag * { pointer-events: none; }
+  .row-arrow { @apply grid place-items-center w-11 h-11 rounded-full bg-panel text-base-content transition-colors hover:bg-base-300; }
+  .row-arrow[aria-disabled='true'] { @apply opacity-35 cursor-default hover:bg-panel; }
+  .photo { @apply block object-cover bg-base-content/10; }
+  [data-theme='padhai-dark'] .photo { filter: brightness(0.86); }
+  .sun-label { font: 700 19px Gabarito, sans-serif; fill: var(--ink); }
+  .goal-label { font: 500 17px Figtree, sans-serif; fill: var(--soft-ink); }
+  .hills-small .sun-label { font-size: 15px; }
+  .hills-small .goal-label { font-size: 13.5px; }
+  .art-text { font-family: Gabarito, sans-serif; font-weight: 700; fill: var(--art-dark); }
+  .sun { animation: sunrise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+  /* An answer you can press */
+  .option {
+    @apply flex items-center text-left rounded-2xl border-[1.5px] border-base-content/25 bg-base-100 font-medium transition-colors;
+  }
+  .option:not(:disabled):hover { @apply bg-base-200 border-base-content/50; }
+  .option-chosen { @apply border-primary !bg-primary/10; }
+  .option-right { @apply border-success !bg-success/10; }
+  .option-wrong { @apply border-error !bg-error/10; }
+
+  .field {
+    @apply w-full rounded-2xl border-[1.5px] border-base-content/45 bg-base-100 px-4 py-2.5 text-base-content
+      placeholder:text-base-content/60 transition-colors hover:border-base-content/70
+      focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30;
+  }
+  .label-text-strong {
+    @apply block mb-1.5 font-semibold;
+  }
+  .muted { color: var(--soft-ink); }
+  .link-line { @apply underline decoration-[1.5px] underline-offset-[5px] font-semibold; }
+
+  .btn {
+    @apply font-display font-semibold text-[1.08rem] normal-case tracking-normal shadow-none px-6;
+  }
+  .btn-lg { @apply text-xl px-8 h-14 min-h-0; }
+  .btn-sm { @apply text-base px-4; }
+  .btn-circle { @apply px-0; }
+  .btn-primary:hover { @apply bg-primary border-primary; filter: brightness(1.15); }
+  .btn-outline { @apply bg-transparent border-[1.5px] border-base-content/45 text-base-content; }
+  .btn-outline:hover { @apply bg-base-content/10 border-base-content/45 text-base-content; }
+
+  .btn[disabled], .btn:disabled {
+    @apply bg-base-content/10 text-base-content/65 border-transparent shadow-none;
+  }
+
+  /* One bubble of an OMR answer sheet */
+  .bubble {
+    @apply inline-grid place-items-center rounded-full border-[1.5px] border-base-content/45 font-display font-semibold
+      text-base-content/80 shrink-0 select-none;
+    width: var(--bubble, 1.75rem);
+    height: var(--bubble, 1.75rem);
+    font-size: calc(var(--bubble, 1.75rem) * 0.5);
+    line-height: 1;
+  }
+  .bubble-filled {
+    @apply bg-primary border-primary text-primary-content;
+  }
+  .bubble-right {
+    @apply bg-success border-success text-base-100;
+  }
+  .bubble-wrong {
+    @apply bg-error border-error text-base-100;
+  }
+
+  .thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(var(--bc) / 0.25) transparent;
+  }
+
+  .timer-digits {
+    @apply font-display font-bold;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+}
+
+/* Generated notes and chat answers */
+.md > * + * { margin-top: 0.75em; }
+.md h2 { font-size: 1.55em; font-weight: 700; }
+.md h3 { font-size: 1.22em; font-weight: 700; margin-top: 1.4em; }
+.md h4 { font-size: 1.05em; font-weight: 700; margin-top: 1.2em; }
+.md ul { list-style: disc; padding-left: 1.3em; }
+.md ol { list-style: decimal; padding-left: 1.5em; }
+.md li + li { margin-top: 0.35em; }
+.md li > ul, .md li > ol { margin-top: 0.35em; }
+.md li::marker { color: oklch(var(--p)); font-weight: 600; }
+.md strong { font-weight: 700; }
+.md a { text-decoration: underline; text-underline-offset: 3px; color: oklch(var(--p)); }
+.md code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.88em;
+  background: oklch(var(--bc) / 0.09);
+  padding: 0.12em 0.4em;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.md pre {
+  background: oklch(var(--bc) / 0.07);
+  border-radius: 10px;
+  padding: 0.9em 1.1em;
+  overflow-x: auto;
+}
+.md pre code { background: none; padding: 0; overflow-wrap: normal; }
+.md blockquote {
+  background: oklch(var(--a) / 0.12);
+  border-radius: 10px;
+  padding: 0.7em 1em;
+}
+.md > :first-child { margin-top: 0; }
+.md hr { border-color: oklch(var(--b3)); }
+.md .table-wrap { overflow-x: auto; }
+.md table { border-collapse: collapse; min-width: 60%; font-size: 0.95em; }
+.md th, .md td { border-bottom: 1px solid oklch(var(--b3)); padding: 0.5em 1.1em 0.5em 0; text-align: left; vertical-align: top; }
+.md th { font-weight: 700; border-bottom-width: 2px; }
+
+.in-quiz .subnav { display: none; }
+
+@keyframes sunrise { from { transform: translate(var(--from-x), var(--from-y)); } }
+
+.theme-swap *, .theme-swap *::before, .theme-swap *::after { transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  /* Always print in the light colours, or pale text would vanish on white paper */
+  :root[data-theme] {
+    color-scheme: light;
+    --p: 43.3555% 0.111523 149.932499;
+    --pc: 100% 0 0;
+    --a: 56.5326% 0.177204 36.103463;
+    --b1: 100% 0 0;
+    --b2: 100% 0 0;
+    --b3: 82% 0.02 137.8;
+    --bc: 24.5814% 0.029874 157.50099;
+    background: #fff;
+  }
+  body { background: #fff; font-size: 11pt; }
+  main { padding: 0 !important; max-width: none !important; }
+  .no-print { display: none !important; }
+  .sheet { background: none; padding: 0 !important; }
+  .md h2, .md h3, .md h4 { break-after: avoid; }
+  .md pre, .md blockquote, .md tr, .md li { break-inside: avoid; }
 }

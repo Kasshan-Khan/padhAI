@@ -1,17 +1,15 @@
-const axios = require('axios');
 const ApiError = require('../utils/ApiError');
 const ApiResponse = require('../utils/ApiResponse');
 const asyncHandler = require('../utils/AsyncHandler');
+const { generateJson } = require('../utils/aiClient');
+const { str, strList } = require('../utils/validate');
 
 const generateEisenhowerMatrix = asyncHandler(async (req, res) => {
-    const { tasks, answers } = req.body;
-
     // 1. Validation
-    if (!tasks || !Array.isArray(tasks) || tasks.length === 0) {
-        throw new ApiError(400, "Tasks array is required and must not be empty");
-    }
-    if (!answers || typeof answers !== 'object') {
-        throw new ApiError(400, "Answers object is required");
+    const tasks = strList(req.body?.tasks, { name: "Tasks" });
+    const answers = {};
+    for (const [key, value] of Object.entries(req.body?.answers || {}).slice(0, 10)) {
+        answers[key] = str(value, { name: "Each reflection", max: 300 });
     }
 
     // 2. Build Prompt
@@ -53,47 +51,27 @@ Analyze each task against the reflections.
 }
 `;
 
-    // 3. Call Python AI Service
-    let aiResponseText;
-    try {
-        const pythonUrl = process.env.PYTHON_SERVER_URL || 'http://localhost:8000';
-        const response = await axios.post(`${pythonUrl}/api/generate`, {
-            prompt: prompt
-        });
+    // 3. Ask the AI
+    const raw = await generateJson(prompt);
 
-        if (response.data && response.data.text) {
-            aiResponseText = response.data.text;
-        } else {
-            throw new Error("Invalid response from AI service");
+    // 4. Every task must appear exactly once, whatever the AI returned
+    const keys = ["urgent_important", "not_urgent_important", "urgent_not_important", "not_urgent_not_important"];
+    if (!keys.some((key) => Array.isArray(raw[key]))) {
+        throw new ApiError(502, "The AI answer could not be read. Please try again.");
+    }
+    const normalise = (text) => String(text).toLowerCase().replace(/^\d+\.\s*/, "").trim();
+    const remaining = [...tasks];
+    const matrix = {};
+    for (const key of keys) {
+        matrix[key] = [];
+        for (const item of Array.isArray(raw[key]) ? raw[key] : []) {
+            const index = remaining.findIndex((task) => normalise(task) === normalise(item));
+            if (index !== -1) matrix[key].push(remaining.splice(index, 1)[0]);
         }
-    } catch (error) {
-        console.error("AI Service Error:", error.message);
-        throw new ApiError(503, "Failed to generate matrix via AI service");
     }
+    matrix.not_urgent_important.push(...remaining);
 
-    // 4. Parse JSON
-    let matrix;
-    try {
-        const jsonMatch = aiResponseText.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) {
-            throw new Error("No JSON object found in response");
-        }
-        matrix = JSON.parse(jsonMatch[0]);
-    } catch (error) {
-        console.error("JSON Parse Error:", error);
-        console.error("Raw AI Response:", aiResponseText);
-        throw new ApiError(500, "Failed to parse AI response. Please try again.");
-    }
-
-    // 5. Validation on Output Structure
-    const requiredKeys = ["urgent_important", "not_urgent_important", "urgent_not_important", "not_urgent_not_important"];
-    const hasAllKeys = requiredKeys.every(key => Array.isArray(matrix[key]));
-
-    if (!hasAllKeys) {
-        throw new ApiError(500, "AI returned invalid structure");
-    }
-
-    // 6. Return Response
+    // 5. Return Response
     return res.status(200).json(
         new ApiResponse(200, matrix, "Eisenhower Matrix generated successfully")
     );

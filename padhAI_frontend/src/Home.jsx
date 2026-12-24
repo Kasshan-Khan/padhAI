@@ -1,154 +1,204 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Hills, HillsSmall } from './components/Art';
+import Icon from './components/Icon';
+import Photo from './components/Photo';
+import Row from './components/Row';
+import Navbar from './components/navbar';
+import Way from './components/Way';
+import { Wordmark } from './components/Brand';
+import { ASK, openChat, pageAt } from './lib/nav';
+import { DOMAINS, useSession } from './lib/session';
+import { DOMAIN_SUBJECTS, SUBJECTS } from './data/subjects';
+import banku from './assets/brand/banku.webp';
 
-const Home = () => {
-  const navigate = useNavigate();
+const examsWith = (subject) => Object.keys(DOMAINS).filter((d) => DOMAIN_SUBJECTS[d].includes(subject)).map((d) => DOMAINS[d].label).join(' and ');
+
+const LETTERS = ['A', 'B', 'C', 'D'];
+const SAMPLE = [
+  {
+    subject: 'PHYSICS',
+    question: 'A particle moves in a circle of radius R with constant speed v. The work done by the centripetal force in one complete revolution is:',
+    options: ['2πRv', 'mv²/R', '0', 'mv²'],
+    answer: 2,
+    explanation: 'The centripetal force is always perpendicular to the velocity, so it does no work.',
+  },
+  {
+    subject: 'BIOLOGY',
+    question: 'The oxygen released in photosynthesis comes from:',
+    options: ['Carbon dioxide', 'Water', 'Glucose', 'Chlorophyll'],
+    answer: 1,
+    explanation: 'Photolysis of water in photosystem II releases oxygen.',
+  },
+  {
+    subject: 'DSA',
+    question: 'The time complexity of binary search is:',
+    options: ['O(n)', 'O(log n)', 'O(n log n)', 'O(1)'],
+    answer: 1,
+    explanation: 'Each comparison halves the part left to search.',
+  },
+];
+
+// A working slice of the product: three real questions on an answer sheet
+const TryIt = ({ loggedIn, index, setIndex }) => {
+  const [answers, setAnswers] = useState({});
+  const q = SAMPLE[index];
+  const chosen = answers[index];
+  const answered = chosen !== undefined;
+  const right = chosen === q.answer;
+  const score = SAMPLE.filter((s, i) => answers[i] === s.answer).length;
+  const allDone = Object.keys(answers).length === SAMPLE.length;
 
   return (
-    <div className="min-h-screen bg-base-100 flex flex-col pt-16 relative overflow-hidden transition-colors duration-500">
-      
-      {/* Hyper-Complex Background */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-base-100 to-base-200 z-0"></div>
-      
-      {/* Animated Glowing Orbs */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-secondary/40 rounded-full mix-blend-screen filter blur-[150px] opacity-70 animate-blob z-0"></div>
-      <div className="absolute top-[20%] right-[-10%] w-[45vw] h-[45vw] bg-primary/30 rounded-full mix-blend-screen filter blur-[150px] opacity-60 animate-blob animation-delay-2000 z-0"></div>
-      <div className="absolute bottom-[-20%] left-[20%] w-[60vw] h-[60vw] bg-accent/20 rounded-full mix-blend-screen filter blur-[180px] opacity-80 animate-blob animation-delay-4000 z-0"></div>
-
-      {/* Subtle Animated Grid Overlay */}
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] z-0 opacity-50"></div>
-
-      {/* Hero Section */}
-      <section className="relative flex flex-col items-center justify-center min-h-[90vh] px-4 z-10">
-        
-        <motion.div 
-          className="text-center max-w-4xl flex flex-col items-center gap-8"
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: "easeOut", staggerChildren: 0.2 }}
-        >
-          <motion.div 
-            className="badge badge-primary badge-outline mb-4 bg-base-100/50 backdrop-blur-sm px-4 py-3 h-auto shadow-sm"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
-          >
-            ✨ Your AI-Powered Learning Space
-          </motion.div>
-          
-          <motion.h1 
-            className="text-6xl md:text-8xl font-extrabold tracking-tight text-base-content drop-shadow-[0_0_20px_rgba(0,0,0,0.1)] font-serif"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-          >
-            Stop Reading. <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-accent to-secondary drop-shadow-[0_0_25px_rgba(16,97,45,0.5)]">
-              Start Understanding.
-            </span>
-          </motion.h1>
-
-          <motion.p 
-            className="text-lg md:text-2xl text-base-content/80 max-w-2xl leading-relaxed"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-          >
-            Upload your textbooks, notes, or essays. padhAI reads them instantly
-            and builds a personalized study plan, infinite quizzes, and a 24/7
-            AI tutor—just for you.
-          </motion.p>
-
-          <motion.div 
-            className="flex flex-col sm:flex-row gap-4 mt-6"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.7 }}
-          >
-            <motion.button 
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="btn btn-primary btn-lg rounded-full shadow-lg shadow-primary/30 border-none px-10 text-lg"
-              onClick={() => navigate('/signup')}
-            >
-              Start Learning for Free
-            </motion.button>
-            <motion.button 
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="btn btn-outline btn-lg rounded-full shadow-md bg-base-100/80 backdrop-blur-md px-10 text-lg"
-              onClick={() => navigate('/short-notes')}
-            >
-              Try Notes Maker
-            </motion.button>
-          </motion.div>
-
-          <motion.p 
-            className="text-sm text-base-content/60 mt-6 flex items-center gap-2 font-medium"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1, delay: 1 }}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-primary"><path fillRule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clipRule="evenodd" /></svg>
-            Private & Secure • No Credit Card Required
-          </motion.p>
-        </motion.div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-24 bg-base-200/50 backdrop-blur-sm z-10 border-t border-base-300/50">
-        <div className="max-w-6xl mx-auto px-4">
-          <motion.div 
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <h2 className="text-4xl font-bold mb-4 font-serif text-base-content drop-shadow-sm">Why Students Love padhAI</h2>
-            <p className="text-xl text-base-content/70">Smart tools designed to supercharge your learning</p>
-          </motion.div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              { icon: '📝', title: 'AI Notes Maker', desc: 'Paste any YouTube lecture link and get concise, AI-generated summaries in seconds. Study smarter, not harder.', color: 'secondary' },
-              { icon: '⏱️', title: 'Smart Study Planner', desc: 'AI-powered Pomodoro schedules and Eisenhower priority matrices built around your goals and available time.', color: 'primary' },
-              { icon: '🤖', title: 'Banku AI Tutor', desc: 'Your 24/7 AI study buddy. Ask Banku anything — concepts, formulas, study tips — and get clear, friendly answers.', color: 'accent' }
-            ].map((feature, idx) => (
-              <motion.div 
-                key={idx}
-                className={`card bg-base-100/60 backdrop-blur-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-base-300 hover:shadow-[0_20px_50px_rgba(16,97,45,0.2)] hover:border-${feature.color}/50 group overflow-hidden cursor-pointer`}
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: idx * 0.2 }}
-                whileHover={{ y: -10, transition: { duration: 0.2 } }}
-              >
-                <div className={`absolute inset-0 bg-gradient-to-br from-${feature.color}/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
-                <div className="card-body items-center text-center p-8">
-                  <div className={`w-20 h-20 rounded-[2rem] bg-${feature.color}/20 flex items-center justify-center text-4xl mb-6 shadow-inner group-hover:scale-110 transition-transform duration-500`}>{feature.icon}</div>
-                  <h3 className="card-title text-2xl font-extrabold mb-2">{feature.title}</h3>
-                  <p className="text-base-content/70 mt-2 font-medium">{feature.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+    <div className="sheet p-5 sm:p-8">
+      <div className="flex items-center gap-4 mb-4">
+        <p className="font-display font-bold text-lg flex-1">Question {index + 1} of 3</p>
+        <div className="flex gap-1.5" style={{ '--bubble': '1.6rem' }}>
+          {SAMPLE.map((s, i) => (
+            <button key={s.question} type="button" onClick={() => setIndex(i)} aria-label={`Question ${i + 1}`} aria-current={i === index} className={`bubble ${answers[i] === undefined ? (i === index ? 'border-primary border-2 text-primary' : '') : answers[i] === s.answer ? 'bubble-right' : 'bubble-wrong'}`}>{i + 1}</button>
+          ))}
         </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="footer footer-center p-10 bg-base-300 text-base-content mt-auto z-10">
-        <aside>
-          <div className="flex gap-4 font-bold text-lg mb-4">
-            <Link to="/signup" className="link link-hover text-primary">Get Started</Link>
-            <Link to="/short-notes" className="link link-hover text-primary">Notes Maker</Link>
-            <Link to="/login" className="link link-hover text-primary">Login</Link>
+      </div>
+      <p className="text-xl sm:text-2xl font-semibold leading-snug font-display">{q.question}</p>
+      <div className="mt-4 grid gap-3">
+        {q.options.map((option, i) => {
+          const isRight = answered && i === q.answer;
+          const isWrong = answered && i === chosen && !right;
+          return (
+            <button
+              key={option}
+              type="button"
+              disabled={answered}
+              onClick={() => setAnswers({ ...answers, [index]: i })}
+              className={`option gap-3.5 px-3.5 py-2 text-lg ${isRight ? 'option-right' : isWrong ? 'option-wrong' : ''}`}
+            >
+              <span className={`bubble ${isRight ? 'bubble-right animate-fill-bubble' : isWrong ? 'bubble-wrong animate-fill-bubble' : ''}`}>{LETTERS[i]}</span>
+              {option}
+            </button>
+          );
+        })}
+      </div>
+      <div className="min-h-[5.6rem] mt-4" aria-live="polite">
+        {answered ? (
+          <div className="animate-fade-in-up">
+            <p><strong>{right ? 'Right.' : `The answer is ${LETTERS[q.answer]}.`}</strong> {q.explanation}</p>
+            {allDone ? (
+              <p className="mt-2 font-semibold">{score} of 3. <Link to={loggedIn ? '/space/questions' : '/signup'} className="underline underline-offset-4">{loggedIn ? 'Keep going' : 'Sign up to keep going'}</Link></p>
+            ) : (
+              <button type="button" className="btn btn-sm btn-primary mt-2.5" onClick={() => setIndex(SAMPLE.findIndex((_, i) => answers[i] === undefined))}>Next question</button>
+            )}
           </div>
-          <p className="opacity-70">Copyright © {new Date().getFullYear()} - padhAI. Built with ❤️ for students.</p>
-        </aside>
-      </footer>
+        ) : (
+          <p className="muted">Pick one to see the answer and the reason.</p>
+        )}
+      </div>
     </div>
+  );
+};
+
+const WAYS = [
+  { ...pageAt('/short-notes'), title: 'Make notes', text: 'From any lecture link or PDF' },
+  { ...pageAt('/space/questions'), title: 'Practise', text: 'With the reason for every answer' },
+  { ...pageAt('/flashcards'), title: 'Revise', text: 'Flashcards made from your notes' },
+  { ...ASK, title: ASK.label, text: 'Send a photo, see how to solve it' },
+];
+
+const Home = () => {
+  const { loggedIn } = useSession();
+  const [index, setIndex] = useState(0);
+  const start = loggedIn ? '/dashboard' : '/signup';
+
+  return (
+    <>
+      <Navbar />
+      <main className="page">
+        <section className="scene md:min-h-[33rem] md:flex md:items-start">
+          <Hills progress={0.9} />
+          <div className="relative px-6 pt-8 md:pl-14 md:pr-0 md:pt-16 md:pb-28 md:max-w-[26rem] lg:max-w-[46rem]">
+            <h1 className="text-[clamp(2rem,10.6vw,2.75rem)] lg:text-[3.25rem] xl:text-[4rem] font-bold leading-[1.02] tracking-[-0.015em]"><span className="lg:block">Stop reading.</span> <span className="lg:block">Start understanding.</span></h1>
+            <p className="mt-4 text-lg lg:text-xl max-w-md">Turn any lecture or chapter into notes, flashcards and questions. For JEE, NEET and engineering.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Link to={start} className="btn btn-primary btn-lg">{loggedIn ? 'Open padhAI' : 'Start for free'}</Link>
+              <a href="#try" className="link-line py-2">Try a question</a>
+            </div>
+          </div>
+          <HillsSmall progress={0.55} />
+        </section>
+
+        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 mt-3 md:mt-5">
+          {WAYS.map((way) => <li key={way.title}><Way {...way} to={!loggedIn ? start : way.to} onClick={openChat} /></li>)}
+        </ul>
+
+        <section id="try" className="scroll-mt-6 pt-20 lg:pt-28 grid lg:grid-cols-[1fr_1.25fr] gap-x-16 gap-y-7 items-center">
+          <div>
+            <h2 className="text-4xl lg:text-5xl font-bold">Try one right now</h2>
+            <p className="mt-3 text-lg muted max-w-sm">Three real questions. You see the reason as soon as you answer.</p>
+            <Photo name={SAMPLE[index].subject} className="hidden lg:block w-80 mt-8 rounded-card aspect-[3/2]" />
+          </div>
+          <TryIt loggedIn={loggedIn} index={index} setIndex={setIndex} />
+        </section>
+
+        <section className="pt-20 lg:pt-28 grid lg:grid-cols-[1.25fr_1fr] gap-x-16 gap-y-7 items-center">
+          <div className="lg:order-2">
+            <h2 className="text-4xl lg:text-5xl font-bold">Stuck? Send a photo</h2>
+            <p className="mt-3 text-lg muted max-w-sm">Banku, your AI tutor, solves it with you step by step.</p>
+            {loggedIn
+              ? <button type="button" className="btn btn-outline mt-5" onClick={openChat}><Icon name="camera" size={19} /> Ask a doubt</button>
+              : <Link to="/signup" className="btn btn-outline mt-5"><Icon name="camera" size={19} /> Ask a doubt</Link>}
+          </div>
+          <div className="bg-sage rounded-card p-4 sm:p-7 space-y-3">
+            <div className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-[5px] bg-primary p-2.5">
+              <div className="rounded-[10px] bg-[#fffdf5] text-[#1c2a21] px-4 py-3 font-serif lining-nums leading-snug">
+                <p>14. A 5 kg block is pulled along a floor by a 20 N horizontal force. Friction is 5 N. The acceleration is</p>
+                <p className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5"><span>(a) 1 m/s²</span><span>(b) 3 m/s²</span><span>(c) 4 m/s²</span><span>(d) 5 m/s²</span></p>
+              </div>
+            </div>
+            <div className="md w-fit max-w-[92%] rounded-2xl rounded-bl-[5px] bg-base-100 px-4 py-3">
+              <ol>
+                <li>Friction acts against the pull, so the net force is <code>20 − 5 = 15 N</code></li>
+                <li>From the second law, <code>a = F/m = 15/5</code></li>
+              </ol>
+              <p><strong>The answer is (b), 3 m/s².</strong></p>
+            </div>
+          </div>
+        </section>
+
+        <section className="pt-20 lg:pt-28">
+          <Row label="subjects" title={<h2 className="text-4xl lg:text-5xl font-bold">Made for your exam</h2>}>
+            {Object.entries(SUBJECTS).map(([key, name]) => (
+              <li key={key} className="w-[72%] sm:w-72">
+                <Photo name={key} className="w-full aspect-[4/5] rounded-card" />
+                <h3 className="text-2xl font-bold mt-3 leading-tight">{name}</h3>
+                <p className="muted">{examsWith(key)}</p>
+              </li>
+            ))}
+          </Row>
+        </section>
+
+        <section className="mt-20 lg:mt-28 rounded-card bg-primary text-primary-content px-6 sm:px-12 pt-10 flex flex-col sm:flex-row items-center sm:items-end justify-between gap-6">
+          <div className="sm:pb-11 text-center sm:text-left">
+            <h2 className="text-4xl lg:text-5xl font-bold">Your next chapter is waiting</h2>
+            <Link to={start} className="btn btn-lg mt-6 border-0 bg-base-100 text-base-content hover:bg-base-200">{loggedIn ? 'Open padhAI' : 'Create a free account'}</Link>
+          </div>
+          <img src={banku} alt="Banku the monkey, waving you in" width="477" height="640" loading="lazy" className="h-48 w-auto" />
+        </section>
+      </main>
+
+      <footer className="page pt-8 pb-28 sm:pb-8 sm:pr-28 min-[1400px]:pr-8 flex flex-wrap items-center justify-between gap-4">
+        <Wordmark className="h-8" />
+        <nav className="flex gap-6 font-semibold" aria-label="Footer">
+          {loggedIn ? (
+            <Link to="/dashboard" className="hover:underline underline-offset-4">Open padhAI</Link>
+          ) : (
+            <>
+              <Link to="/login" className="hover:underline underline-offset-4">Log in</Link>
+              <Link to="/signup" className="hover:underline underline-offset-4">Sign up</Link>
+            </>
+          )}
+        </nav>
+        <p className="muted">© {new Date().getFullYear()} padhAI</p>
+      </footer>
+    </>
   );
 };
 
