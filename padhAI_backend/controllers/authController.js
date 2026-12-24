@@ -112,7 +112,7 @@ exports.me = asyncHandler(async (req, res) => {
 // UPDATE NAME
 exports.updateProfile = asyncHandler(async (req, res) => {
   const name = str(req.body?.name, { name: "Name", max: 80, required: true });
-  const user = await User.findByIdAndUpdate(req.user._id, { name }, { new: true });
+  const user = await User.findByIdAndUpdate(req.user._id, { name }, { returnDocument: "after" });
   res.json({ msg: "Profile updated", user: publicUser(user) });
 });
 
@@ -121,6 +121,6 @@ exports.updateDomain = asyncHandler(async (req, res) => {
   const { domain } = req.body || {};
   if (!DOMAINS.includes(domain)) throw new ApiError(400, "Choose JEE, NEET or Engineering");
 
-  const user = await User.findByIdAndUpdate(req.user._id, { domain }, { new: true });
+  const user = await User.findByIdAndUpdate(req.user._id, { domain }, { returnDocument: "after" });
   res.json({ msg: "Domain updated", user: publicUser(user) });
 });
