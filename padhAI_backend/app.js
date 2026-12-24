@@ -9,6 +9,8 @@ const connectDB = require("./db/index.js");
 const { apiLimiter, authLimiter, aiLimiter } = require("./middleware/rateLimiters");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 const { verifyJWT } = require("./middleware/authMiddleware");
+const asyncHandler = require("./utils/AsyncHandler");
+const User = require("./models/user.js");
 
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
@@ -50,6 +52,13 @@ app.use(express.json({ limit: "200kb" }));
 app.get("/api/health", (req, res) => {
   res.json({ message: "Backend running securely 🚀" });
 });
+
+// Called once a day by padhAI_frontend/api/keep-awake.js. MongoDB Atlas pauses a free
+// cluster that nobody uses for a while, and this read counts as use.
+app.get("/api/health/db", asyncHandler(async (req, res) => {
+  await User.exists({});
+  res.json({ message: "Database awake" });
+}));
 
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/signup", authLimiter);

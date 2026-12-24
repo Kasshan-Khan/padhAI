@@ -6,7 +6,7 @@ import { dayKey, daysBetween } from './dates';
 export const NO_CHAPTERS = { marks: {}, extra: {}, hidden: [] };
 export const STAGES = [
   { key: 'learn', letter: 'L', label: 'Learnt' },
-  { key: 'practise', letter: 'P', label: 'Practised' },
+  { key: 'practise', letter: 'P', label: 'Practiced' },
   { key: 'revise', letter: 'R', label: 'Revised' },
 ];
 const REVISE_AFTER_DAYS = 21;

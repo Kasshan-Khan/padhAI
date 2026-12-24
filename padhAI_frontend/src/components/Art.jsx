@@ -88,7 +88,7 @@ export const NotesArt = () => (
   </svg>
 );
 
-export const PractiseArt = () => (
+export const PracticeArt = () => (
   <svg viewBox="0 0 200 120" aria-hidden="true">
     <rect x="34" y="14" width="112" height="94" rx="9" fill="var(--art-paper)" />
     <rect x="46" y="26" width="70" height="6" rx="3" fill="var(--art-dark)" />

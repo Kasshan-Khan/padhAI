@@ -1,3 +1,5 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "functions": { "api/keep-awake.js": { "maxDuration": 60 } },
+  "crons": [{ "path": "/api/keep-awake", "schedule": "30 3 * * *" }]
 }

@@ -9,9 +9,9 @@ import { dueCards, EMPTY, minutesOn } from './lib/progress';
 import { useSession } from './lib/session';
 import { useStore } from './lib/store';
 
-const QUESTION = { '/learn': 'What do you want to learn from?', '/practise': 'How do you want to practise?', '/plan': 'What do you want to plan?' };
+const QUESTION = { '/learn': 'What do you want to learn from?', '/practice': 'How do you want to practice?', '/plan': 'What do you want to plan?' };
 
-// Learn, Practise and Plan: one picture tile for each tool
+// Learn, Practice and Plan: one picture tile for each tool
 const Hub = () => {
   const { pathname } = useLocation();
   const { domain } = useSession();
@@ -51,7 +51,7 @@ const Hub = () => {
         {section.items.map(({ to, label, tone, Art }) => (
           <li key={to}><Way to={to} title={label} text={status[to]} tone={tone} Art={Art} wide /></li>
         ))}
-        {pathname === '/practise' && <li><Way onClick={openChat} title={ASK.label} text="Type it or send a photo" tone={ASK.tone} Art={ASK.Art} wide /></li>}
+        {pathname === '/practice' && <li><Way onClick={openChat} title={ASK.label} text="Type it or send a photo" tone={ASK.tone} Art={ASK.Art} wide /></li>}
       </ul>
     </>
   );

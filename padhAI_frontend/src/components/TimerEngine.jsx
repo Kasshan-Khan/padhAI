@@ -7,7 +7,7 @@ import { toast } from '../lib/toast';
 
 const TITLE = document.title;
 
-// Runs on every page, so the timer keeps going while you read notes or practise
+// Runs on every page, so the timer keeps going while you read notes or practice
 const TimerEngine = () => {
   const { status, phase, left } = useTimer();
   const [settings] = useStore('settings', DEFAULT_SETTINGS);

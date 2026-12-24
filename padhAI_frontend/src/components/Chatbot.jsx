@@ -166,14 +166,14 @@ const Chatbot = () => {
 
   if (HIDDEN_ON.includes(pathname)) return null;
 
-  // Inside the app the button is in the top bar
-  if (!open && loggedIn && pathname !== '/') return null;
   if (!open) {
+    // Inside the app, phones have a bar at the bottom, so the button sits above it
+    const place = loggedIn && pathname !== '/' ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6 w-14 h-14 lg:w-16 lg:h-16' : 'bottom-6 w-16 h-16';
     return (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="no-print fixed right-4 sm:right-6 bottom-6 z-50 w-16 h-16 rounded-full bg-sand shadow-pop hover:scale-105 transition-transform overflow-hidden"
+        className={`no-print fixed right-4 sm:right-6 z-50 ${place} rounded-full bg-sand shadow-pop hover:scale-105 transition-transform overflow-hidden`}
         aria-label="Ask Banku, your AI tutor"
       >
         <img src={bankuFace} alt="" width="160" height="160" className="w-full h-full object-contain p-1" />

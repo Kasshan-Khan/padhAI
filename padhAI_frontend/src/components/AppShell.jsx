@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import Icon from './Icon';
 import { ThemeButton, Wordmark } from './Brand';
 import { api } from '../lib/api';
-import { NAV, openChat, sectionOf } from '../lib/nav';
+import { NAV, sectionOf } from '../lib/nav';
 import { useOfflineCopy, useOnline } from '../lib/offline';
 import { setSession, useSession } from '../lib/session';
 import { clock, useTimer } from '../lib/timer';
@@ -66,7 +66,6 @@ const AppShell = () => {
           <div className="flex items-center justify-end">
             {timing && pathname !== '/pomodoro' && <TimerChip timer={timer} />}
             <button type="button" className="btn btn-ghost btn-circle" aria-label="Search" title="Search (Ctrl K)" onClick={() => window.dispatchEvent(new CustomEvent('padhai:search'))}><Icon name="search" size={21} /></button>
-            <button type="button" className="btn btn-ghost btn-circle" aria-label="Ask Banku, your AI tutor" title="Ask a doubt" onClick={openChat}><Icon name="chat" size={21} /></button>
             <ThemeButton className={timing ? 'hidden min-[480px]:inline-flex' : ''} />
             <Link to="/settings" aria-label="Settings and account" className="ml-1.5 shrink-0 grid place-items-center w-10 h-10 rounded-full overflow-hidden bg-primary text-primary-content font-display font-bold">
               {user?.picture ? <img src={user.picture} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" /> : (user?.name || 'Y')[0].toUpperCase()}
@@ -75,7 +74,7 @@ const AppShell = () => {
         </div>
       </header>
 
-      <main id="main" className="page pt-2 lg:pt-3 pb-28 lg:pb-16">
+      <main id="main" className="page pt-2 lg:pt-3 pb-40 lg:pb-28">
         {!online && (
           <p role="status" className="no-print mb-5 rounded-2xl bg-sand px-4 py-2.5">
             <strong>No internet.</strong> Saved notes, flashcards, formula sheets and the question bank still work. Banku needs a connection.

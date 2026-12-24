@@ -4,21 +4,21 @@ A study space for JEE, NEET and engineering students. Give it a lecture or a cha
 
 ## What it does
 
-**Today** is the home screen. It shows one thing to do next, picked from your tasks, due cards and weak topics, and a sun that climbs as you get closer to your focus goal for the day. Under it are four ways to study: make notes, practise, revise and ask a doubt.
+**Today** is the home screen. It shows one thing to do next, picked from your tasks, due cards and weak topics, and a sun that climbs as you get closer to your focus goal for the day. Under it are four ways to study: make notes, practice, revise and ask a doubt.
 
 **Learn**
 - **Notes maker**: revision notes from a YouTube lecture, a PDF, a Word file or pasted text. Edit, print or download them, then turn them into flashcards or a quiz.
 - **Formula sheets**: the formulas and facts worth knowing by heart, for every subject. Search, print, or make a deck from any block.
 - **Lectures and Teachers**: free YouTube playlists and channels for each course.
 
-**Practise**
+**Practice**
 - **Ask Banku with a photo**: send a picture of a question and get it solved step by step. Save any answer to your notes.
-- **Questions**: 300 built-in questions with reasons, in sets of 10, 20 or 30, plus AI questions on any topic you type. Practise with answers as you go, or sit a timed mock with +4 and −1 marking.
+- **Questions**: 300 built-in questions with reasons, in sets of 10, 20 or 30, plus AI questions on any topic you type. Practice with answers as you go, or sit a timed mock with +4 and −1 marking.
 - **Mistake book**: every wrong answer lands here and leaves when you get it right.
 - **Flashcards**: cards you know come back later, cards you forget come back sooner. Paste your own list, or download a deck for Anki.
 
 **Plan**
-- **Chapters**: the whole syllabus as an answer sheet. Fill L, P and R as you learn, practise and revise.
+- **Chapters**: the whole syllabus as an answer sheet. Fill L, P and R as you learn, practice and revise.
 - **Tasks** that can repeat every day or week, **Focus timer** (with rain, waves or a low hum while you focus) and **Priorities** (an Eisenhower matrix), sorted by due date or by AI.
 
 **Progress** shows half a year of study days, your accuracy, and the topics to work on next.
@@ -94,6 +94,8 @@ Open http://localhost:5173.
 **Node backend (Render)**: root directory `padhAI_backend`, build `npm install`, start `node app.js`. Set `NODE_ENV=production`, `PYTHON_SERVER_URL` and `CORS_ORIGINS`.
 
 **Frontend (Vercel)**: root directory `padhAI_frontend`, preset Vite. Set `VITE_API_URL`. `vercel.json` sends every address to the app, so refreshing a page works.
+
+**Keeping the database awake**: MongoDB Atlas pauses a free cluster that nobody uses for about a month. Once a day Vercel runs `padhAI_frontend/api/keep-awake.js`, which asks the backend to read from the database. You can see each run in Vercel under Settings, Cron Jobs, or open `/api/keep-awake` on your site to run it yourself.
 
 ## Security
 

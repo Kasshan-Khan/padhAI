@@ -8,7 +8,7 @@ const sum = (list) => list.reduce((total, n) => total + n, 0);
 export const minutesOn = (sessions, day) =>
   sum(sessions.filter((s) => dayKey(s.at) === day).map((s) => s.minutes));
 
-// A day counts when you focused, practised or reviewed on it. Today only extends the
+// A day counts when you focused, practiced or reviewed on it. Today only extends the
 // streak; it does not break it until the day is over.
 export const activeDays = ({ sessions, attempts, decks }) => {
   const days = new Set();

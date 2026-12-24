@@ -7,7 +7,7 @@ import engineeringMaths from '../assets/photos/engineering-maths.webp';
 import webDevelopment from '../assets/photos/web-development.webp';
 import mixed from '../assets/photos/mixed.webp';
 import learn from '../assets/photos/learn.webp';
-import practise from '../assets/photos/practise.webp';
+import practice from '../assets/photos/practice.webp';
 import plan from '../assets/photos/plan.webp';
 
 // Every photo in the app, who took it and where it came from.
@@ -22,6 +22,6 @@ export const PHOTOS = {
   WEB_DEV: { src: webDevelopment, by: 'Galymzhan Abdugalimov', from: 'https://unsplash.com/photos/ICW6QYOcdlg', licence: 'Unsplash' },
   MIXED: { src: mixed, by: 'Patrick Tomasso', from: 'https://unsplash.com/photos/Oaqk7qqNh_c', licence: 'Unsplash' },
   learn: { src: learn, by: 'Alejandro Escamilla', from: 'https://unsplash.com/photos/cZhUxIQjILg', licence: 'Unsplash' },
-  practise: { src: practise, by: 'Alejandro Escamilla', from: 'https://unsplash.com/photos/y83Je1OC6Wc', licence: 'Unsplash' },
+  practice: { src: practice, by: 'Alejandro Escamilla', from: 'https://unsplash.com/photos/y83Je1OC6Wc', licence: 'Unsplash' },
   plan: { src: plan, by: 'Aleks Dorohovich', from: 'https://unsplash.com/photos/nJdwUHmaY8A', licence: 'Unsplash' },
 };

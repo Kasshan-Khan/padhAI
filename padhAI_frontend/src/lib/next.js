@@ -19,7 +19,7 @@ export const nextSteps = ({ tasks, due, weak, mistakes, stale, notes, domain, to
     ...urgent.slice(0, 2).map(taskStep),
     due && { key: 'cards', title: `Go over ${plural(due.count, 'flashcard')}`, note: due.title, to: `/flashcards?deck=${due.id}` },
     weak
-      ? { key: 'practice', title: `Practise ${weak.topic}`, note: 'This is your weakest topic right now.', to: `/space/questions?subject=${weak.subject}&topic=${encodeURIComponent(weak.topic)}` }
+      ? { key: 'practice', title: `Practice ${weak.topic}`, note: 'This is your weakest topic right now.', to: `/space/questions?subject=${weak.subject}&topic=${encodeURIComponent(weak.topic)}` }
       : { key: 'practice', title: `Try 10 ${SUBJECTS[first]} questions`, note: 'It takes about 10 minutes.', to: `/space/questions?subject=${first}` },
     mistakes > 0 && { key: 'mistakes', title: `Fix ${plural(Math.min(5, mistakes), 'mistake')}`, note: 'Try the questions you got wrong once more.', to: '/mistakes' },
     ...later.slice(0, 1).map(taskStep),
