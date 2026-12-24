@@ -1,61 +1,150 @@
+import daisyui from 'daisyui'
+
+const day = {
+  "color-scheme": "light",
+  "primary": "#10612d",
+  "primary-content": "#ffffff",
+  "secondary": "#1f6a72",
+  "secondary-content": "#ffffff",
+  "accent": "#ad4710",
+  "accent-content": "#ffffff",
+  "neutral": "#1c2a21",
+  "neutral-content": "#ffffff",
+  "base-100": "#ffffff",
+  "base-200": "#e8efe5",
+  "base-300": "#d5dfd2",
+  "base-content": "#1c2a21",
+  "info": "#1f6a72",
+  "success": "#167339",
+  "warning": "#8a5a00",
+  "error": "#b3261e",
+  "--ink": "#1c2a21",
+  "--soft-ink": "#4c584f",
+  // Quiet panels, and the four paper colours of the picture tiles
+  "--panel": "#f4f7f2",
+  "--sage": "#dfeadb",
+  "--peach": "#fde0c8",
+  "--sand": "#f7e8bf",
+  "--clay": "#f5d8cd",
+  // The sunrise scene
+  "--sky-1": "#fdeedb",
+  "--sky-2": "#fbd5ae",
+  "--cloud": "#fff8ee",
+  "--dots": "#b5652f",
+  "--sun": "#ee7b30",
+  "--bird": "#8a5a3a",
+  "--hill-1": "#b9cfa2",
+  "--hill-2": "#7fae7c",
+  "--hill-3": "#3f8a56",
+  "--hill-4": "#10612d",
+  "--trunk": "#5a4030",
+  "--road": "#fbe6c6",
+  // The drawings
+  "--art-paper": "#ffffff",
+  "--art-dark": "#1c3a28",
+  "--art-green": "#2f8a50",
+  "--art-warm": "#e0662a",
+  "--art-glow": "#ffd98a",
+  "--art-line": "#c3cdc2",
+  "--art-soft": "#edf1eb",
+  "--art-skin": "#b9785a",
+}
+
+const night = {
+  "color-scheme": "dark",
+  "primary": "#8ad3a0",
+  "primary-content": "#0f2416",
+  "secondary": "#93cfd4",
+  "secondary-content": "#0d2629",
+  "accent": "#f2a26a",
+  "accent-content": "#33190a",
+  "neutral": "#33413a",
+  "neutral-content": "#eef3ee",
+  "base-100": "#121815",
+  "base-200": "#26322b",
+  "base-300": "#36443c",
+  "base-content": "#eef3ee",
+  "info": "#93cfd4",
+  "success": "#8ad3a0",
+  "warning": "#f6dfa4",
+  "error": "#ff9d8f",
+  "--ink": "#eef3ee",
+  "--soft-ink": "#b3c0b6",
+  "--panel": "#1a231e",
+  "--sage": "#22382b",
+  "--peach": "#432e20",
+  "--sand": "#3a3520",
+  "--clay": "#432b26",
+  "--sky-1": "#17252d",
+  "--sky-2": "#2c4a4b",
+  "--cloud": "#25393f",
+  "--dots": "#d9c48f",
+  "--sun": "#f6dfa4",
+  "--bird": "#8fa8a6",
+  "--hill-1": "#2f5548",
+  "--hill-2": "#23453a",
+  "--hill-3": "#18352a",
+  "--hill-4": "#0f251c",
+  "--trunk": "#0b1813",
+  "--road": "#5b6f5c",
+  "--art-paper": "#f3efe4",
+  "--art-dark": "#0f2017",
+  "--art-green": "#4fae72",
+  "--art-warm": "#ee8a4c",
+  "--art-glow": "#ffd98a",
+  "--art-line": "#bcc4b8",
+  "--art-soft": "#dfe3d8",
+  "--art-skin": "#b9785a",
+}
+
+const shape = { "--rounded-btn": "99px", "--animation-btn": "0", "--btn-focus-scale": "1" }
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  darkMode: ['selector', '[data-theme="padhai-dark"]'],
   theme: {
     extend: {
+      fontFamily: {
+        // Mukta carries Hindi in both
+        sans: ['Figtree', 'Mukta', 'Segoe UI', 'system-ui', 'sans-serif'],
+        display: ['Gabarito', 'Mukta', 'Segoe UI', 'system-ui', 'sans-serif'],
+      },
+      colors: {
+        panel: 'var(--panel)',
+        sage: 'var(--sage)',
+        peach: 'var(--peach)',
+        sand: 'var(--sand)',
+        clay: 'var(--clay)',
+      },
+      borderRadius: {
+        card: '24px',
+      },
+      boxShadow: {
+        pop: '0 24px 60px -20px rgb(10 30 18 / 0.45)',
+      },
       animation: {
-        grid: "grid 15s linear infinite",
-        "fade-in-up": "fade-in-up 0.5s ease-out forwards",
-        blob: "blob 7s infinite",
+        "fade-in-up": "fade-in-up 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "fill-bubble": "fill-bubble 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both",
       },
       keyframes: {
-        grid: {
-          "0%": { transform: "translateY(-50%)" },
-          "100%": { transform: "translateY(0)" },
-        },
         "fade-in-up": {
-          "0%": { opacity: 0, transform: "translateY(20px)" },
+          "0%": { opacity: 0, transform: "translateY(10px)" },
           "100%": { opacity: 1, transform: "translateY(0)" },
         },
-        blob: {
-          "0%": { transform: "translate(0px, 0px) scale(1)" },
-          "33%": { transform: "translate(30px, -50px) scale(1.1)" },
-          "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
-          "100%": { transform: "translate(0px, 0px) scale(1)" },
+        "fill-bubble": {
+          "0%": { transform: "scale(0.2)", opacity: 0.4 },
+          "100%": { transform: "scale(1)", opacity: 1 },
         },
       },
     },
   },
-  plugins: [
-    require('daisyui'),
-  ],
+  plugins: [daisyui],
   daisyui: {
-    themes: [
-      {
-        "padhai-light": {
-          "primary": "#10612d",
-          "secondary": "#83ac92",
-          "accent": "#66ef8a",
-          "neutral": "#3d4451",
-          "base-100": "#f4f7f5",
-          "base-200": "#e8efe9",
-          "base-300": "#d1e0d5",
-          "base-content": "#0f1c14",
-        },
-        "padhai-dark": {
-          "primary": "#66ef8a",
-          "secondary": "#2c4c3b",
-          "accent": "#10612d",
-          "neutral": "#1f2937",
-          "base-100": "#0a100d",
-          "base-200": "#111a15",
-          "base-300": "#1c2b23",
-          "base-content": "#e8efe9",
-        }
-      }
-    ],
+    logs: false,
+    themes: [{ "padhai-light": { ...day, ...shape }, "padhai-dark": { ...night, ...shape } }],
   },
 }

@@ -1,74 +1,70 @@
 const express = require("express");
 const cors = require("cors");
-const connectDB = require("./db/index.js")
 const dotenv = require("dotenv");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
-const path = require("path");
 
 dotenv.config();
 
-const authRouter = require("./routes/authRouter");
-const transcriptRouter = require("./routes/transcriptRouter");
+const connectDB = require("./db/index.js");
+const { apiLimiter, authLimiter, aiLimiter } = require("./middleware/rateLimiters");
+const { notFound, errorHandler } = require("./middleware/errorHandler");
+const { verifyJWT } = require("./middleware/authMiddleware");
 
 const app = express();
+const isProduction = process.env.NODE_ENV === "production";
 
-// Middleware
+// Render and similar hosts sit behind a proxy. Without this every visitor shares
+// the proxy's IP address, and so shares one rate limit.
+if (isProduction) app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
+
 app.use(helmet({
-  contentSecurityPolicy: false, // Disabled for now to avoid blocking React inline scripts/images
+  contentSecurityPolicy: false, // This server only returns JSON
 }));
 
-const allowedOrigins = process.env.NODE_ENV === 'production' 
-  ? [process.env.FRONTEND_URL || 'http://localhost:5000']
-  : ['http://localhost:5173', 'http://localhost:5174'];
+// In production, set CORS_ORIGINS to a comma-separated list of site addresses to let
+// only those read the API. While it is empty, every origin is accepted.
+const allowedOrigins = isProduction
+  ? (process.env.CORS_ORIGINS || "").split(",").map((o) => o.trim().replace(/\/$/, "")).filter(Boolean)
+  : ["http://localhost:5173", "http://localhost:5174"];
+const acceptAnyOrigin = isProduction && allowedOrigins.length === 0;
 
 app.use(cors({
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV === 'production') {
-      // In production, if serving from the same domain, origin might be undefined
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
+    // An unknown origin gets no CORS header, so the browser blocks it
+    callback(null, !origin || acceptAnyOrigin || allowedOrigins.includes(origin));
   },
-  credentials: true
+  credentials: true,
 }));
 
-app.use(express.json());
-
-// Rate Limiting
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 150, // limit each IP to 150 requests per windowMs
-  message: "Too many requests from this IP, please try again later."
-});
 app.use("/api/", apiLimiter);
 
-// Routes
-app.use("/api/auth", authRouter);
-app.use("/api/transcript", transcriptRouter);
-app.use("/api/eisenhower", require("./routes/eisenhowerRouter"));
-app.use("/api/pomodoro", require("./routes/pomodoroRouter"));
-app.use("/api/chat", require("./routes/chatRouter"));
+// Uploads need a larger body limit, so these routes are mounted before the global
+// JSON parser, and they check the login before reading the upload.
+app.use("/api/notes", verifyJWT, aiLimiter, express.json({ limit: "12mb" }), require("./routes/notesRouter"));
+app.post("/api/chat/photo", verifyJWT, aiLimiter, express.json({ limit: "6mb" }), require("./controllers/chatController").handlePhoto);
 
-// Test route (only useful in dev, but kept for health checks)
+app.use("/api/sync", verifyJWT, express.json({ limit: "4mb" }), require("./routes/syncRouter"));
+
+app.use(express.json({ limit: "200kb" }));
+
 app.get("/api/health", (req, res) => {
   res.json({ message: "Backend running securely 🚀" });
 });
 
+app.use("/api/auth/login", authLimiter);
+app.use("/api/auth/signup", authLimiter);
+app.use("/api/auth", require("./routes/authRouter"));
+app.use("/api/transcript", aiLimiter, require("./routes/transcriptRouter"));
+app.use("/api/eisenhower", aiLimiter, require("./routes/eisenhowerRouter"));
+app.use("/api/pomodoro", aiLimiter, require("./routes/pomodoroRouter"));
+app.use("/api/chat", aiLimiter, require("./routes/chatRouter"));
+app.use("/api/quiz", aiLimiter, require("./routes/quizRouter"));
+app.use("/api/flashcards", aiLimiter, require("./routes/flashcardsRouter"));
 
-// Global Error Handler
-app.use((err, req, res, next) => {
-  console.error("Unhandled Error:", err.stack);
-  res.status(500).json({ msg: "Internal Server Error" });
-});
+app.use(notFound);
+app.use(errorHandler);
 
-// DB
 const PORT = process.env.PORT || 5000;
-
-// Start server (without database for now - using in-memory storage)
-// Start server after DB connection
-
 
 connectDB()
   .then(() => {
@@ -79,4 +75,3 @@ connectDB()
   .catch((err) => {
     console.error("Database connection failed", err);
   });
-

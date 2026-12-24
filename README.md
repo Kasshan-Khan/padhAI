@@ -1,116 +1,117 @@
-# 🚀 padhAI: The Ultimate AI-Powered Learning Space
+# padhAI
 
-padhAI is a next-generation, highly immersive AI educational platform designed to supercharge your learning. Stop reading passive material and start engaging with intelligent tools that build personalized study plans, infinite quizzes, and generate highly structured notes directly from lectures.
+A study space for JEE, NEET and engineering students. Give it a lecture or a chapter and it writes your notes, makes flashcards, sets questions, remembers your mistakes and plans the hours you have. Banku, the AI tutor, answers questions along the way.
 
-Featuring a hyper-complex, glassmorphic UI locked into a stunning OLED Dark Mode, padhAI doesn't just work beautifully—it looks premium.
+## What it does
 
----
+**Today** is the home screen. It shows one thing to do next, picked from your tasks, due cards and weak topics, and a sun that climbs as you get closer to your focus goal for the day. Under it are four ways to study: make notes, practise, revise and ask a doubt.
 
-## ✨ Core Features
+**Learn**
+- **Notes maker**: revision notes from a YouTube lecture, a PDF, a Word file or pasted text. Edit, print or download them, then turn them into flashcards or a quiz.
+- **Formula sheets**: the formulas and facts worth knowing by heart, for every subject. Search, print, or make a deck from any block.
+- **Lectures and Teachers**: free YouTube playlists and channels for each course.
 
-*   **🎙️ Iron Man Voice AI:** Banku isn't just a text bot. Talk directly to him using your microphone via the native Web Speech API, and he will read his AI-generated responses out loud!
-*   **🌊 Liquid UI (Framer Motion):** The interface doesn't just load; it breathes. Enjoy physics-based spring animations, fluid layout morphing, and cascading staggers that make the app feel incredibly premium.
-*   **📝 AI Notes Maker:** Paste any YouTube lecture URL, and our AI will transcribe, analyze, and generate highly structured, beautifully formatted markdown notes in seconds.
-*   **🤖 Banku AI Tutor:** Your 24/7 AI study companion. Stuck on a concept? Ask Banku for instant, friendly, and context-aware explanations.
-*   **⏱️ Smart Study Planner:** Stop procrastinating. Utilize the built-in **Pomodoro Planner** and the **AI Priority Engine (Eisenhower Matrix)** to effortlessly organize your day.
-*   **🎓 Domain Personalization:** Whether you are studying for JEE, NEET, or Engineering, padhAI curates your workspace, offering interactive video lectures, cinematic teacher profiles, and dynamic quizzes tailored to your path.
-*   **🎨 Hyper-Complex Aesthetics:** Experience a stunning frontend powered by TailwindCSS and DaisyUI, featuring deep gradients, interactive floating navigations, and 3D hover effects.
+**Practise**
+- **Ask Banku with a photo**: send a picture of a question and get it solved step by step. Save any answer to your notes.
+- **Questions**: 300 built-in questions with reasons, in sets of 10, 20 or 30, plus AI questions on any topic you type. Practise with answers as you go, or sit a timed mock with +4 and −1 marking.
+- **Mistake book**: every wrong answer lands here and leaves when you get it right.
+- **Flashcards**: cards you know come back later, cards you forget come back sooner. Paste your own list, or download a deck for Anki.
 
----
+**Plan**
+- **Chapters**: the whole syllabus as an answer sheet. Fill L, P and R as you learn, practise and revise.
+- **Tasks** that can repeat every day or week, **Focus timer** (with rain, waves or a low hum while you focus) and **Priorities** (an Eisenhower matrix), sorted by due date or by AI.
 
-## 🔒 Enterprise-Grade Security
+**Progress** shows half a year of study days, your accuracy, and the topics to work on next.
 
-padhAI is built with security as a first-class citizen. Before hitting production, the API is hardened against the most common web vulnerabilities:
+Once you have signed in, the app opens without internet too. Saved notes, flashcards, formula sheets and the question bank keep working. Banku needs a connection.
 
-*   **Helmet.js:** Enforces strict HTTP security headers to protect against Cross-Site Scripting (XSS), clickjacking, and other injection attacks.
-*   **Express Rate Limiter:** Protects the authentication and API endpoints from brute-force login attacks and basic DDoS flooding.
-*   **Strict CORS Policy:** The backend only accepts traffic from verified frontend origins, preventing malicious cross-origin requests.
-*   **JWT & Bcrypt:** All user sessions are secured using encrypted JSON Web Tokens, and user passwords are salted and hashed using Bcrypt.
+It also has a day and a night look, a phone layout, search on `Ctrl K` for notes, formulas and chapters, and voice input and spoken answers in the chat. Banku can write in English, Hinglish or Hindi.
 
----
+## Where data is kept
 
-## 🛠️ Installation & Local Setup
+Accounts (name, email, hashed password, course) are in MongoDB. Tasks, notes, decks, scores and chat are kept in the browser, separately for each account.
 
-padhAI consists of three main architectures: a React/Vite Frontend, a Node.js/Express Backend, and a Python AI Model server.
+In **Settings**, a student can choose to keep their study data in their account too. It is then the same on every device where this is on. The backend stores it in a MongoDB collection called `studydatas`. When two devices change things at the same time, the browser joins both sets of changes. The chat stays on the device. Settings can also delete the copy in the account, and download or restore a backup file.
 
-### Prerequisites
-*   [Node.js](https://nodejs.org/) (v18+)
-*   [Python 3](https://www.python.org/)
-*   [MongoDB](https://www.mongodb.com/) (Local or Atlas)
+## How it fits together
 
-### 1. Setup the Node.js Backend
+| Folder | What it is | Port |
+|---|---|---|
+| `padhAI_frontend` | React 19, Vite, Tailwind, daisyUI | 5173 |
+| `padhAI_backend` | Express 5, MongoDB, JWT login, prompts and checks | 5000 |
+| `padhAi_model` | Flask server that reads transcripts and PDFs and calls Gemini | 8000 |
+
+The browser talks only to the Node backend. The backend talks to the Python server, which holds the Gemini key.
+
+## Run it on your computer
+
+You need Node 20.19 or newer, Python 3.9 or newer, and a MongoDB database (local or Atlas). Each folder has a `.env.example` that lists its settings. Copy it to `.env` and fill it in.
+
+**1. Python AI server**
 ```bash
-cd padhAI_backend
-npm install
-```
-Create a `.env` file in `padhAI_backend`:
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-ACCESS_TOKEN_SECRET=your_super_secret_jwt_key
-GOOGLE_CLIENT_ID=your_google_oauth_client_id
-NODE_ENV=development
-PYTHON_SERVER_URL=http://localhost:8000 # (Change to live Python URL in production)
-FRONTEND_URL=http://localhost:5173 # (Change to live Vercel URL in production)
-```
-Start the server:
-```bash
-npm start
-```
-
-### 2. Setup the Python AI Server
-```bash
-cd padhAI_model
+cd padhAi_model
 pip install -r requirements.txt
-```
-Create a `.env` file in `padhAI_model`:
-```env
-GOOGLE_API_KEY=your_google_gemini_api_key
-```
-Start the local server:
-```bash
 python server.py
 ```
 
-### 3. Setup the React Frontend
+**2. Node backend**
+```bash
+cd padhAI_backend
+npm install
+npm start
+```
+
+**3. Frontend**
 ```bash
 cd padhAI_frontend
 npm install
-```
-Create a `.env` file in `padhAI_frontend`:
-```env
-VITE_API_URL=http://localhost:5000 # (Change to live Node backend URL in production)
-VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id
-```
-Start the development server:
-```bash
 npm run dev
 ```
 
-Your application should now be running securely at `http://localhost:5173`!
+Open http://localhost:5173.
 
----
+## Settings
 
-## 🌍 Production Deployment
+| Where | Name | Needed | What it is |
+|---|---|---|---|
+| model | `GOOGLE_API_KEY` | yes | Gemini API key |
+| model | `GEMINI_MODEL` | | Defaults to `gemini-2.5-flash-lite` |
+| model | `HOST`, `PORT` | | Default to `127.0.0.1` and `8000` for `python server.py` |
+| backend | `MONGO_URI` | yes | MongoDB connection string |
+| backend | `ACCESS_TOKEN_SECRET` | yes | A long random string that signs logins |
+| backend | `PYTHON_SERVER_URL` | in production | Address of the Python server |
+| backend | `GOOGLE_CLIENT_ID` | | For Google sign-in |
+| backend | `CORS_ORIGINS` | | Production sites that may use the API, separated by commas. Empty means any |
+| backend | `JWT_EXPIRES_IN` | | How long a login lasts. Defaults to `1d` |
+| backend | `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`, `AI_RATE_LIMIT_MAX` | | Requests per visitor in 15 minutes: 300 in all, 20 failed logins, 60 AI requests |
+| frontend | `VITE_API_URL` | yes | Address of the Node backend |
+| frontend | `VITE_GOOGLE_CLIENT_ID` | | Leave empty to hide Google sign-in |
 
-For the best performance and scalability, we strongly recommend a **Decoupled Architecture**:
+## Deploy
 
-### 1. Python AI Server (Render)
-*   **Root Directory:** `padhAI_model`
-*   **Build Command:** `pip install -r requirements.txt`
-*   **Start Command:** `gunicorn server:app` (Crucial for handling concurrent production traffic!)
-*   **Env Variables:** `GOOGLE_API_KEY`
+**Python server (Render)**: root directory `padhAi_model`, build `pip install -r requirements.txt`, start `gunicorn --timeout 120 server:app`. AI answers can take longer than gunicorn's usual 30 seconds.
 
-### 2. Node.js Backend (Render)
-*   **Root Directory:** `padhAI_backend`
-*   **Build Command:** `npm install`
-*   **Start Command:** `node app.js`
-*   **Env Variables:** Copy everything from your local `.env`, but set `NODE_ENV=production`, `PYTHON_SERVER_URL` to your live Python Render URL, and `FRONTEND_URL` to your Vercel URL (for CORS security).
+**Node backend (Render)**: root directory `padhAI_backend`, build `npm install`, start `node app.js`. Set `NODE_ENV=production`, `PYTHON_SERVER_URL` and `CORS_ORIGINS`.
 
-### 3. React Frontend (Vercel)
-*   **Root Directory:** `padhAI_frontend`
-*   **Framework Preset:** Vite
-*   **Env Variables:** Set `VITE_API_URL` to your live Node.js Render URL, and add your `VITE_GOOGLE_CLIENT_ID`.
+**Frontend (Vercel)**: root directory `padhAI_frontend`, preset Vite. Set `VITE_API_URL`. `vercel.json` sends every address to the app, so refreshing a page works.
 
----
-*Built with ❤️ for students.*
+## Security
+
+- Passwords are hashed with bcrypt and need at least 8 characters. Logins are signed tokens.
+- Login, AI and general requests each have their own rate limit.
+- AI replies are drawn as text, never as HTML, so an answer cannot run code in the page.
+- Errors sent to the browser never include server details.
+
+## Photos
+
+The photos are in `padhAI_frontend/src/assets/photos`. All of them are free to use (CC0 or the Unsplash licence). `src/lib/photos.js` lists who took each one and where it came from. To change a photo, replace its file and update that list.
+
+## Check your changes
+
+```bash
+cd padhAI_frontend
+npm run lint
+npm run build
+```
+
+The offline copy is only made by the built app, so it does not get in the way during development. To try it, run `npm run build`, then `npm run preview`.

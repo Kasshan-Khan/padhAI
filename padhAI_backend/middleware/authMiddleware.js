@@ -1,30 +1,25 @@
+const jwt = require("jsonwebtoken");
 const ApiError = require("../utils/ApiError.js");
 const asyncHandler = require("../utils/AsyncHandler.js");
-const jwt = require("jsonwebtoken");
 const User = require("../models/user.js");
 
 const verifyJWT = asyncHandler(async (req, _, next) => {
+    const token = req.header("Authorization")?.replace("Bearer ", "");
+    if (!token) throw new ApiError(401, "Please log in first");
+
+    let decoded;
     try {
-        const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", "")
-
-        if (!token) {
-            throw new ApiError(401, "Unauthorized request")
-        }
-
-        const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
-
-        const user = await User.findById(decodedToken?._id).select("-password")
-
-        if (!user) {
-            throw new ApiError(401, "Invalid Access Token")
-        }
-
-        req.user = user;
-        next()
-    } catch (error) {
-        throw new ApiError(401, error?.message || "Invalid access token")
+        decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    } catch {
+        throw new ApiError(401, "Your session has expired. Please log in again.");
     }
 
-})
+    // A database failure here must stay a 500. Only a missing user is a 401.
+    const user = await User.findById(decoded._id).select("-password");
+    if (!user) throw new ApiError(401, "Your session has expired. Please log in again.");
+
+    req.user = user;
+    next();
+});
 
 module.exports = { verifyJWT };

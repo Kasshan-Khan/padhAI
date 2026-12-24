@@ -1,239 +1,183 @@
-import React, { useState, useEffect } from 'react'
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import Icon from './components/Icon';
+import Photo from './components/Photo';
+import Quiz from './components/Quiz';
+import { Busy, ErrorNote, PageHeader, Segmented } from './components/ui';
+import { pickQuestions, QUESTIONS } from './data/questions';
+import { DOMAIN_SUBJECTS, SUBJECTS } from './data/subjects';
+import { askAi } from './lib/ai';
+import { accuracyBySubject, EMPTY } from './lib/progress';
+import { useSession } from './lib/session';
+import { splitMixed } from './lib/stats';
+import { getStore, useStore } from './lib/store';
+import { subjectStyle } from './lib/tiles';
+import { useVisitState } from './lib/useVisit';
 
-const domainSubjects = {
-  ENGINEERING: [
-    { value: "DSA", label: "💻 DSA" },
-    { value: "ENG_MATHS", label: "📐 ENG MATHS" },
-    { value: "WEB_DEV", label: "🌐 WEB DEV" }
-  ],
-  JEE: [
-    { value: "PHYSICS", label: "⚛️ PHYSICS" },
-    { value: "MATHS", label: "📐 MATHS" },
-    { value: "CHEMISTRY", label: "🧪 CHEMISTRY" }
-  ],
-  NEET: [
-    { value: "BIOLOGY", label: "🧬 BIOLOGY" },
-    { value: "PHYSICS", label: "⚛️ PHYSICS" },
-    { value: "CHEMISTRY", label: "🧪 CHEMISTRY" }
-  ]
-};
-
-const mockQuestionsData = {
-  PHYSICS: [
-    {
-      id: 1,
-      question: "A particle is moving in a circle of radius R with constant speed v. The work done by the centripetal force in one complete revolution is:",
-      options: ["2πRv", "mv²/R", "0", "mv²"]
-    },
-    {
-      id: 2,
-      question: "Which of the following is not a vector quantity?",
-      options: ["Displacement", "Velocity", "Force", "Speed"]
-    },
-    {
-      id: 3,
-      question: "The dimension of Planck's constant is same as that of:",
-      options: ["Angular Momentum", "Linear Momentum", "Work", "Energy"]
-    }
-  ],
-  MATHS: [
-    {
-      id: 1,
-      question: "The value of lim(x->0) (sin x)/x is:",
-      options: ["0", "1", "infinity", "undefined"]
-    },
-    {
-      id: 2,
-      question: "The derivative of sin(x) is:",
-      options: ["cos(x)", "-cos(x)", "tan(x)", "sec(x)"]
-    },
-    {
-      id: 3,
-      question: "Integration of 1/x dx is:",
-      options: ["log x", "e^x", "x^2/2", "1/x^2"]
-    }
-  ],
-  CHEMISTRY: [
-    {
-      id: 1,
-      question: "Which of the following is an intensive property?",
-      options: ["Volume", "Mass", "Density", "Energy"]
-    },
-    {
-      id: 2,
-      question: "The oxidation number of Oxygen in H2O2 is:",
-      options: ["-2", "-1", "+1", "+2"]
-    },
-    {
-      id: 3,
-      question: "Hybridization of Carbon in CH4 is:",
-      options: ["sp", "sp2", "sp3", "dsp2"]
-    }
-  ],
-  BIOLOGY: [
-    {
-      id: 1,
-      question: "The powerhouse of the cell is:",
-      options: ["Nucleus", "Ribosome", "Mitochondria", "Golgi Body"]
-    },
-    {
-      id: 2,
-      question: "Which blood group is known as the universal donor?",
-      options: ["A+", "AB+", "O+", "O-"]
-    },
-    {
-      id: 3,
-      question: "DNA replication takes place during which phase of the cell cycle?",
-      options: ["G1 Phase", "S Phase", "G2 Phase", "M Phase"]
-    }
-  ],
-  DSA: [
-    {
-      id: 1,
-      question: "Time complexity of binary search is:",
-      options: ["O(n)", "O(log n)", "O(n log n)", "O(1)"]
-    },
-    {
-      id: 2,
-      question: "Which data structure uses LIFO principle?",
-      options: ["Queue", "Stack", "Linked List", "Tree"]
-    },
-    {
-      id: 3,
-      question: "Worst case time complexity of Quick Sort is:",
-      options: ["O(n)", "O(n log n)", "O(n^2)", "O(log n)"]
-    }
-  ],
-  ENG_MATHS: [
-    {
-      id: 1,
-      question: "The Laplace transform of e^(at) is:",
-      options: ["1/(s-a)", "1/(s+a)", "s/(s^2+a^2)", "a/(s^2+a^2)"]
-    },
-    {
-      id: 2,
-      question: "Eigenvalues of a real symmetric matrix are always:",
-      options: ["Complex", "Real", "Zero", "Purely Imaginary"]
-    }
-  ],
-  WEB_DEV: [
-    {
-      id: 1,
-      question: "Which hook is used to perform side effects in functional components?",
-      options: ["useState", "useEffect", "useMemo", "useContext"]
-    },
-    {
-      id: 2,
-      question: "What does CSS stand for?",
-      options: ["Creative Style Sheets", "Cascading Style Sheets", "Computer Style Sheets", "Colorful Style Sheets"]
-    }
-  ]
-};
+const MODES = [
+  { value: 'practice', label: 'Practice' },
+  { value: 'test', label: 'Mock test' },
+];
+const SET_SIZES = [10, 20, 30].map((value) => ({ value, label: String(value) }));
+const DIFFICULTIES = ['easy', 'medium', 'hard'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
 
 const Questions = () => {
-  const [questions, setQuestions] = useState([]);
-  const [subject, setSubject] = useState("");
-  const [selectedOptions, setSelectedOptions] = useState({});
-  const [availableSubjects, setAvailableSubjects] = useState(domainSubjects.ENGINEERING);
+  const { domain } = useSession();
+  const subjects = DOMAIN_SUBJECTS[domain];
+  const [attempts] = useStore('attempts', EMPTY);
+  const [quiz, setQuiz] = useVisitState();
+  const [mode, setMode] = useState('practice');
+  const [params] = useSearchParams();
+  const [subject, setSubject] = useState(params.get('subject') || subjects[0]);
+  const [topic, setTopic] = useState((params.get('topic') || '').slice(0, 160));
+  const [lastParams, setLastParams] = useState(params);
+  if (params !== lastParams && params.get('topic') !== lastParams.get('topic')) { // opened from search while already here
+    setLastParams(params);
+    setSubject(params.get('subject') || subjects[0]);
+    setTopic((params.get('topic') || '').slice(0, 160));
+  }
+  const [difficulty, setDifficulty] = useState('medium');
+  const [count, setCount] = useState(5);
+  const [size, setSize] = useState(10);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    const userDomain = localStorage.getItem("userDomain")?.toUpperCase() || "ENGINEERING";
-    const subjects = domainSubjects[userDomain] || domainSubjects.ENGINEERING;
-    setAvailableSubjects(subjects);
-    setSubject(subjects[0].value); // Set default subject based on domain
-  }, []);
+  // The same sum as on Today: a mixed set counts towards each of its subjects
+  const accuracy = new Map(accuracyBySubject([...splitMixed(attempts), ...attempts.filter((a) => a.subject === 'MIXED')]).map((row) => [row.subject, row]));
+  const activeSubject = subjects.includes(subject) ? subject : subjects[0];
 
-  useEffect(() => {
-    if (subject) {
-      setQuestions(mockQuestionsData[subject] || []);
-      setSelectedOptions({});
-    }
-  }, [subject]);
-
-  const handleOptionSelect = (questionId, optionIndex) => {
-    setSelectedOptions(prev => ({
-      ...prev,
-      [questionId]: optionIndex
-    }));
+  const start = (next) => {
+    setQuiz({ ...next, key: Date.now() });
+    window.scrollTo(0, 0);
   };
 
-  return (
-    <div className="w-full max-w-4xl mx-auto pb-20 animate-fade-in-up animation-delay-400 relative">
-      
-      {/* Sticky Filter Bar */}
-      <div className="sticky top-[140px] z-30 mb-8 w-full flex justify-end">
-        <div className="bg-base-100/70 backdrop-blur-xl border border-base-300 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.1)] p-2">
-           <select 
-            className="select select-bordered select-primary w-48 bg-base-200/50 backdrop-blur-sm shadow-inner font-bold text-base-content focus:outline-none"
-            value={subject} 
-            onChange={(e) => setSubject(e.target.value)}
-          >
-            {availableSubjects.map((sub) => (
-               <option key={sub.value} value={sub.value}>{sub.label}</option>
-            ))}
-          </select>
-        </div>
-      </div>
+  const startBank = (key) =>
+    start({ title: key === 'MIXED' ? 'Mixed practice' : SUBJECTS[key], subject: key, sections: (key === 'MIXED' ? subjects : [key]).map((s) => QUESTIONS[s]), count: size });
 
-      {/* Questions List */}
-      <div className="flex flex-col gap-6">
-        {questions.map((q, index) => (
-          <div 
-            key={q.id} 
-            className="card bg-base-100/60 backdrop-blur-2xl border border-base-300 shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-300 group"
-          >
-            {/* Subtle glow border effect on hover */}
-            <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-accent/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none -z-10"></div>
-            
-            <div className="card-body p-6 sm:p-8">
-              <div className="flex gap-4">
-                <div className="shrink-0 w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center font-bold text-primary shadow-inner">
-                  {index + 1}
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-xl font-bold text-base-content mb-6 leading-relaxed">
-                    {q.question}
-                  </h3>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {q.options.map((opt, i) => {
-                      const isSelected = selectedOptions[q.id] === i;
-                      
-                      return (
-                        <div 
-                          key={i} 
-                          onClick={() => handleOptionSelect(q.id, i)}
-                          className={`
-                            relative px-6 py-4 rounded-xl cursor-pointer border-2 transition-all duration-300 overflow-hidden
-                            ${isSelected 
-                                ? 'border-primary bg-primary/10 shadow-[0_0_15px_rgba(16,97,45,0.2)]' 
-                                : 'border-base-300 bg-base-200/50 hover:border-primary/50 hover:bg-base-200'}
-                          `}
-                        >
-                          {/* Animated background fill for selected option */}
-                          {isSelected && (
-                             <div className="absolute inset-0 bg-primary/5 animate-pulse -z-10"></div>
-                          )}
-                          <div className="flex items-center gap-3">
-                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${isSelected ? 'border-primary' : 'border-base-content/30'}`}>
-                               {isSelected && <div className="w-2.5 h-2.5 bg-primary rounded-full animate-pop"></div>}
-                            </div>
-                            <span className={`font-medium ${isSelected ? 'text-primary drop-shadow-sm' : 'text-base-content/80'}`}>
-                              {opt}
-                            </span>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
+  const generate = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await askAi('/quiz/generate', { subject: SUBJECTS[activeSubject], topic, difficulty, count });
+      const questions = data.questions.map((q) => ({ ...q, subject: activeSubject, topic: topic.trim() }));
+      start({ title: topic.trim(), subject: activeSubject, sections: [questions], count: questions.length });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (quiz) {
+    return (
+      <QuizSession
+        key={quiz.key}
+        quiz={quiz}
+        mode={mode}
+        onExit={() => setQuiz(null)}
+        onRetry={() => start(quiz)}
+      />
+    );
+  }
+
+  return (
+    <>
+      <PageHeader title="Questions" actions={<Segmented label="Mode" options={MODES} value={mode} onChange={setMode} />}>
+        {mode === 'practice' ? 'See the answer and the reason after each question.' : 'Timed at 90 seconds a question, +4 for right and −1 for wrong. Answers at the end.'}
+      </PageHeader>
+
+      <section aria-labelledby="bank">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 id="bank" className="text-2xl font-bold">Question bank</h2>
+          <span className="flex items-center gap-2.5"><span className="muted" aria-hidden="true">Set of</span><Segmented label="Questions in a set" options={SET_SIZES} value={size} onChange={setSize} /></span>
+        </div>
+        <ul className="grid md:grid-cols-2 gap-3 md:gap-5">
+          {[...subjects, 'MIXED'].map((key) => {
+            const row = accuracy.get(key);
+            const total = key === 'MIXED' ? null : QUESTIONS[key].length;
+            return (
+              <li key={key}>
+                <button type="button" onClick={() => startBank(key)} className="tile press w-full flex items-center gap-4 lg:gap-5 text-left overflow-hidden pr-4 sm:pr-5" style={subjectStyle(key)}>
+                  <Photo name={key} className="w-24 min-[380px]:w-28 sm:w-44 md:w-28 lg:w-44 h-24 lg:h-28 shrink-0" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-bold text-2xl leading-tight">{key === 'MIXED' ? 'Mixed set' : SUBJECTS[key]}</span>
+                    <span className="block text-lg leading-snug">
+                      {row ? `${Math.round((row.score / row.total) * 100)}% right so far` : total ? `${total} questions` : 'A bit of everything'}
+                    </span>
+                  </span>
+                  <span className="grid place-items-center w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-full bg-base-100 text-base-content"><Icon name="play" size={24} /></span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <div className="mt-10">
+        <section className="sheet p-6 sm:p-8">
+          <h2 className="text-2xl font-bold">Questions on any topic</h2>
+          <p className="muted mt-1 mb-5">Banku writes a fresh set for you. AI can make mistakes, so check a surprising answer against your book.</p>
+          <form onSubmit={generate} className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="label-text-strong" htmlFor="q-subject">Subject</label>
+                <select id="q-subject" className="field" value={activeSubject} onChange={(e) => setSubject(e.target.value)}>
+                  {subjects.map((s) => <option key={s} value={s}>{SUBJECTS[s]}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label-text-strong" htmlFor="q-count">Questions</label>
+                <select id="q-count" className="field" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+                  {[5, 10, 15].map((n) => <option key={n}>{n}</option>)}
+                </select>
               </div>
             </div>
-          </div>
-        ))}
+            <div>
+              <label className="label-text-strong" htmlFor="q-topic">Topic</label>
+              <input id="q-topic" className="field" placeholder={{ JEE: 'Rotational motion', NEET: 'Human reproduction', ENGINEERING: 'Binary trees' }[domain]} value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={160} required />
+            </div>
+            <Segmented label="Difficulty" options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} />
+            <ErrorNote>{error}</ErrorNote>
+            <button className="btn btn-primary w-full" disabled={busy || !topic.trim()}>
+              {busy ? <Busy>Writing questions</Busy> : <><Icon name="spark" /> Write my questions</>}
+            </button>
+          </form>
+        </section>
       </div>
-    </div>
-  )
-}
 
-export default Questions
+      {attempts.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-2xl font-bold mb-3">Recent sets</h2>
+          <ul className="sheet px-5 sm:px-6 divide-y divide-base-300">
+            {attempts.slice(-6).reverse().map((a) => (
+              <li key={a.id} className="flex items-center gap-4 py-3">
+                <span className="flex-1 min-w-0">
+                  <span className="block font-semibold truncate">{a.title}</span>
+                  <span className="muted">{new Date(a.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}{a.mode === 'test' ? ', mock test' : ''}</span>
+                </span>
+                <span className="font-display font-bold text-xl tabular-nums">{a.score}/{a.total}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+};
+
+const NONE_SEEN = {};
+
+// A mixed set has the same number from each subject, one subject after the other, as in the exam
+const pickSections = (sections, count, seen) => {
+  const each = Math.floor(count / sections.length);
+  const extra = count % sections.length;
+  return sections.flatMap((list, i) => pickQuestions(list, each + (i < extra ? 1 : 0), seen));
+};
+
+const QuizSession = ({ quiz, mode, onExit, onRetry }) => {
+  const [questions] = useState(() => pickSections(quiz.sections, quiz.count, getStore('seen', NONE_SEEN)));
+  return <Quiz title={quiz.title} subject={quiz.subject} questions={questions} mode={mode} onExit={onExit} onRetry={onRetry} />;
+};
+
+export default Questions;

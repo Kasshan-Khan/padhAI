@@ -1,146 +1,64 @@
-import React, { useState, useEffect } from 'react'
+import { useState } from 'react';
+import Icon from './components/Icon';
+import Row from './components/Row';
+import { PageHeader } from './components/ui';
+import { LECTURES } from './data/lectures';
+import { DOMAINS, useSession } from './lib/session';
 
-const domainLectures = {
-  ENGINEERING: [
-    {
-      title: "Engineering Mathematics",
-      author: "Gajendra Purohit",
-      link: "https://www.youtube.com/embed/videoseries?si=cq-Bz3qVFfMTKnUP&list=PLU6SqdYcYsfLPxjd-k-MaoG7qgRQ-2fKc",
-      color: "from-blue-500/20 to-blue-600/20"
-    },
-    {
-      title: "Differential Calculus",
-      author: "Pradeep Giri",
-      link: "https://www.youtube.com/embed/videoseries?si=C2C0OmyRyk5fltGr&list=PLT3bOBUU3L9iw3yQWge_IjhXZlDgRGwyq",
-      color: "from-purple-500/20 to-purple-600/20"
-    },
-    {
-      title: "JavaScript Mastery",
-      author: "Chai aur Code",
-      link: "https://www.youtube.com/embed/videoseries?si=zDbwK9tsVSusdMM-&list=PLu71SKxNbfoBuX3f4EOACle2y-tRC5Q37",
-      color: "from-yellow-500/20 to-yellow-600/20"
-    },
-    {
-      title: "Placement DSA Course",
-      author: "Love Babbar",
-      link: "https://www.youtube.com/embed/videoseries?si=IJZrOddVblCMfcxQ&list=PLDzeHZWIZsTryvtXdMr6rPh4IDexB5NIA",
-      color: "from-orange-500/20 to-orange-600/20"
-    },
-    {
-      title: "Data Structures & Algo",
-      author: "Apna College",
-      link: "https://www.youtube.com/embed/videoseries?si=zb2QLGtDfd69LESa&list=PLfqMhTWNBTe137I_EPQd34TsgV6IO55pt",
-      color: "from-green-500/20 to-green-600/20"
-    },
-    {
-      title: "DBMS Course",
-      author: "Gate Smashers",
-      link: "https://www.youtube.com/embed/videoseries?si=-848xsEsAzegzKeh&list=PLxCzCOWd7aiFAN6I8CuViBuCdJgiOkT2Y",
-      color: "from-teal-500/20 to-teal-600/20"
-    }
-  ],
-  JEE: [
-    {
-      title: "JEE Physics 11th & 12th",
-      author: "Physics Wallah",
-      link: "https://www.youtube.com/embed/videoseries?list=PLCtUyOrCJbxx_AQfr0QK38kBFE3GVWXXu",
-      color: "from-blue-500/20 to-blue-600/20"
-    },
-    {
-      title: "JEE Chemistry Complete",
-      author: "Pankaj Sir Chemistry",
-      link: "https://www.youtube.com/embed/videoseries?list=PLGhz9ljM7uOIwm8DW5tcCFnbzO6f79OdQ",
-      color: "from-orange-500/20 to-orange-600/20"
-    },
-    {
-      title: "JEE Mathematics Basics",
-      author: "Neha Agrawal Mathematically Inclined",
-      link: "https://www.youtube.com/embed/videoseries?list=PLxyGaR3hEy3jdiBTjrVTLKf_SU-0pammW",
-      color: "from-green-500/20 to-green-600/20"
-    },
-    {
-      title: "Physics Mechanics",
-      author: "Eduniti",
-      link: "https://www.youtube.com/embed/videoseries?list=PLxyGaR3hEy3isOMa8qRwN4KXwDfx3YLT_",
-      color: "from-purple-500/20 to-purple-600/20"
-    }
-  ],
-  NEET: [
-    {
-      title: "NEET Biology Masterclass",
-      author: "Garima Goel Biology",
-      link: "https://www.youtube.com/embed/videoseries?list=PLJz-qWiTZc9Z867hD_lahRUSaH0HPN3Bx",
-      color: "from-green-500/20 to-green-600/20"
-    },
-    {
-      title: "NEET Chemistry Fundamentals",
-      author: "Seep Pahuja",
-      link: "https://www.youtube.com/embed/videoseries?list=PL01KQqWdw6KoMZa_4zbTdUGdWTku-CZ6S",
-      color: "from-teal-500/20 to-teal-600/20"
-    },
-    {
-      title: "NEET Physics Crash Course",
-      author: "Gaurav Gupta",
-      link: "https://www.youtube.com/embed/videoseries?list=PLJyab0VQDBGWVYHPLjAHjw9y1YB9Gf4bf",
-      color: "from-red-500/20 to-red-600/20"
-    },
-    {
-      title: "Physics Mechanics",
-      author: "Eduniti",
-      link: "https://www.youtube.com/embed/videoseries?list=PLxyGaR3hEy3isOMa8qRwN4KXwDfx3YLT_",
-      color: "from-yellow-500/20 to-yellow-600/20"
-    }
-  ]
+const Lecture = ({ lecture }) => {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <li className="sheet overflow-hidden flex flex-col w-[84%] sm:w-[21rem]">
+      <div className="relative aspect-video bg-[#1c3a28]">
+        {playing ? (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/videoseries?list=${lecture.list}&autoplay=1`}
+            title={lecture.title}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+            className="absolute inset-0 w-full h-full border-0"
+          />
+        ) : (
+          // The YouTube player is heavy, so it only loads when you press play
+          <button type="button" onClick={() => setPlaying(true)} className="group absolute inset-0 w-full h-full" aria-label={`Play ${lecture.title}`}>
+            <img src={`https://i.ytimg.com/vi/${lecture.thumb}/mqdefault.jpg`} alt="" className="w-full h-full object-cover" />
+            <span className="absolute left-3 bottom-3 grid place-items-center w-12 h-12 rounded-full bg-white text-[#10612d] shadow-md group-hover:scale-110 transition-transform"><Icon name="play" size={22} /></span>
+          </button>
+        )}
+      </div>
+      <div className="p-4 flex-1 flex flex-col">
+        <h3 className="text-xl font-bold">{lecture.title}</h3>
+        <p className="muted mt-0.5">{lecture.author}</p>
+        <div className="mt-auto pt-3 flex items-center justify-between">
+          <span className="font-semibold text-primary">{lecture.subject}</span>
+          <a href={`https://www.youtube.com/playlist?list=${lecture.list}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 underline underline-offset-4">All videos <Icon name="external" size={15} /></a>
+        </div>
+      </div>
+    </li>
+  );
 };
 
 const Lectures = () => {
-  const [lectures, setLectures] = useState(domainLectures.ENGINEERING); // Default
-
-  useEffect(() => {
-    const userDomain = localStorage.getItem("userDomain");
-    if (userDomain && domainLectures[userDomain.toUpperCase()]) {
-      setLectures(domainLectures[userDomain.toUpperCase()]);
-    }
-  }, []);
+  const { domain } = useSession();
+  const [subject, setSubject] = useState('All');
+  const lectures = LECTURES[domain];
+  const subjects = ['All', ...new Set(lectures.map((l) => l.subject))];
+  const active = subjects.includes(subject) ? subject : 'All';
 
   return (
-    <div className="w-full animate-fade-in-up animation-delay-400">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 pb-12">
-        {lectures.map((lecture, index) => (
-          <div 
-            key={index} 
-            className="card bg-base-100/50 backdrop-blur-xl border border-base-300 shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:shadow-[0_20px_40px_rgba(16,97,45,0.15)] hover:-translate-y-2 hover:border-primary/40 transition-all duration-300 overflow-hidden group relative"
-          >
-            {/* Glowing background gradient effect */}
-            <div className={`absolute inset-0 bg-gradient-to-br ${lecture.color} opacity-0 group-hover:opacity-100 transition-opacity duration-500 -z-10`}></div>
-            
-            <div className="w-full aspect-video bg-black relative">
-              <iframe 
-                width="100%" 
-                height="100%" 
-                src={lecture.link} 
-                title={lecture.title} 
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                referrerPolicy="strict-origin-when-cross-origin" 
-                allowFullScreen
-                className="absolute inset-0 border-none"
-              ></iframe>
-            </div>
-            
-            <div className="card-body p-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="text-xl font-bold text-base-content mb-1 group-hover:text-primary transition-colors">{lecture.title}</h3>
-                  <p className="text-sm font-medium text-base-content/60">{lecture.author}</p>
-                </div>
-                <div className="badge badge-primary badge-outline shrink-0 mt-1">Free</div>
-              </div>
-            </div>
-          </div>
+    <>
+      <PageHeader title="Lectures">Free YouTube playlists for {DOMAINS[domain].full}. Copy any video link into the Notes maker to get notes.</PageHeader>
+      <div className="flex flex-wrap gap-2 mb-6">
+        {subjects.map((s) => (
+          <button key={s} aria-pressed={active === s} onClick={() => setSubject(s)} className={`btn btn-sm ${active === s ? 'btn-primary' : 'btn-outline'}`}>{s}</button>
         ))}
       </div>
-    </div>
-  )
-}
+      <Row key={active} label="lectures" title={<h2 className="text-2xl font-bold">{active === 'All' ? 'Every subject' : active}</h2>}>
+        {lectures.filter((l) => active === 'All' || l.subject === active).map((l) => <Lecture key={l.list} lecture={l} />)}
+      </Row>
+    </>
+  );
+};
 
-export default Lectures
+export default Lectures;

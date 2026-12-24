@@ -1,75 +1,83 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { useEffect } from 'react';
-import './App.css'
-import Navbar from './components/navbar'
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import AppShell from './components/AppShell';
 import Chatbot from './components/Chatbot';
-
+import CommandPalette from './components/CommandPalette';
+import SyncEngine from './components/SyncEngine';
+import TimerEngine from './components/TimerEngine';
+import Toaster from './components/Toaster';
 import Home from './Home';
-import Login from './Login'
-import Signup from './SignUp'
-import Space from './Space'
-import ShortNotes from './ShortNotes'
-import Upload from './Upload'
-import VideoInput from './VideoInput'
-import Loading from './Loading'
-import DownloadNotes from './Download'
+import ProtectedRoute from './ProtectedRoute';
 
-import ProtectedRoute from "./ProtectedRoute";
-import ToDoList from './ToDoList';
-import Lectures from './lectures';
-import Teachers from './teachers';
-import Questions from './Questions';
-import DomainSelection from './DomainSelection';
-import EisenhowerMatrix from './EisenhowerMatrix';
-import PomodoroPlanner from './PomodoroPlanner';
-import PersonalizedLearning from './PersonalizedLearning';
+// Each page is its own chunk, so the landing page does not download the whole app
+const Login = lazy(() => import('./Login'));
+const Signup = lazy(() => import('./SignUp'));
+const DomainSelection = lazy(() => import('./DomainSelection'));
+const Dashboard = lazy(() => import('./Dashboard'));
+const Hub = lazy(() => import('./Hub'));
+const Progress = lazy(() => import('./Progress'));
+const ShortNotes = lazy(() => import('./ShortNotes'));
+const Lectures = lazy(() => import('./lectures'));
+const Teachers = lazy(() => import('./teachers'));
+const Questions = lazy(() => import('./Questions'));
+const MistakeBook = lazy(() => import('./MistakeBook'));
+const Flashcards = lazy(() => import('./Flashcards'));
+const Chapters = lazy(() => import('./Chapters'));
+const Formulas = lazy(() => import('./Formulas'));
+const ToDoList = lazy(() => import('./ToDoList'));
+const PomodoroPlanner = lazy(() => import('./PomodoroPlanner'));
+const EisenhowerMatrix = lazy(() => import('./EisenhowerMatrix'));
+const Settings = lazy(() => import('./Settings'));
+const NotFound = lazy(() => import('./NotFound'));
 
+const Loading = () => (
+  <div className="min-h-[60vh] grid place-items-center">
+    <span className="loading loading-spinner loading-lg text-primary" aria-label="Loading" />
+  </div>
+);
 
-
-
-
-
-
-
-
-
-function App() {
-
-
-  return (
-    <BrowserRouter>
-      <Navbar />
-
+const App = () => (
+  <BrowserRouter>
+    <Suspense fallback={<Loading />}>
       <Routes>
-        {/* HOME */}
         <Route path="/" element={<Home />} />
-
-        {/* AUTH */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/domain-selection" element={<ProtectedRoute><DomainSelection /></ProtectedRoute>} />
 
-        {/* APP FEATURES */}
-        <Route path="/space" element={<ProtectedRoute><Space /></ProtectedRoute>}>
-          <Route index element={<Lectures />} />
-          <Route path="lectures" element={< Lectures />} />
-          <Route path="teachers" element={<Teachers />} />
-          <Route path="questions" element={<Questions />} />
+        <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          {['/learn', '/practise', '/plan'].map((path) => <Route key={path} path={path} element={<Hub />} />)}
+          <Route path="/progress" element={<Progress />} />
+          <Route path="/short-notes" element={<ShortNotes />} />
+          <Route path="/space/lectures" element={<Lectures />} />
+          <Route path="/space/teachers" element={<Teachers />} />
+          <Route path="/space/questions" element={<Questions />} />
+          <Route path="/mistakes" element={<MistakeBook />} />
+          <Route path="/flashcards" element={<Flashcards />} />
+          <Route path="/chapters" element={<Chapters />} />
+          <Route path="/formulas" element={<Formulas />} />
+          <Route path="/todo" element={<ToDoList />} />
+          <Route path="/pomodoro" element={<PomodoroPlanner />} />
+          <Route path="/eisenhower" element={<EisenhowerMatrix />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
 
-        <Route path="/short-notes" element={<ProtectedRoute><ShortNotes /></ProtectedRoute>} />
-        <Route path="/upload" element={<ProtectedRoute><Upload /></ProtectedRoute>} />
-        <Route path="/video-input" element={<ProtectedRoute><VideoInput /></ProtectedRoute>} />
-        <Route path="/loading" element={<ProtectedRoute><Loading /></ProtectedRoute>} />
-        <Route path="/download" element={<ProtectedRoute><DownloadNotes /></ProtectedRoute>} />
-        <Route path="/todo" element={<ProtectedRoute><ToDoList /></ProtectedRoute>} />
-        <Route path="/domain-selection" element={<ProtectedRoute><DomainSelection /></ProtectedRoute>} />
-        <Route path="/eisenhower" element={<ProtectedRoute><EisenhowerMatrix /></ProtectedRoute>} />
-        <Route path="/pomodoro" element={<ProtectedRoute><PomodoroPlanner /></ProtectedRoute>} />
-        <Route path="/personalized-learning" element={<ProtectedRoute><PersonalizedLearning /></ProtectedRoute>} />
+        {/* Old addresses, so existing links and bookmarks keep working */}
+        <Route path="/space" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/personalized-learning" element={<Navigate to="/pomodoro" replace />} />
+        {['/upload', '/video-input', '/loading', '/download'].map((path) => (
+          <Route key={path} path={path} element={<Navigate to="/short-notes" replace />} />
+        ))}
+        <Route path="*" element={<NotFound />} />
       </Routes>
-      <Chatbot />
-    </BrowserRouter>
-  )
-}
+    </Suspense>
+    <Chatbot />
+    <CommandPalette />
+    <SyncEngine />
+    <TimerEngine />
+    <Toaster />
+  </BrowserRouter>
+);
 
 export default App;

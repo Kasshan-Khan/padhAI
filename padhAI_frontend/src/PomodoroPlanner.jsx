@@ -1,326 +1,223 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Icon from './components/Icon';
+import { Busy, ErrorNote, PageHeader, Segmented } from './components/ui';
+import { previewSound, SOUNDS } from './lib/ambient';
+import { api } from './lib/api';
+import { dayKey, formatMinutes } from './lib/dates';
+import { DEFAULT_SETTINGS, EMPTY, minutesOn } from './lib/progress';
+import { useStore } from './lib/store';
+import { beginReady, clock, pauseTimer, resumeTimer, skipPhase, startTimer, stopTimer, useTimer } from './lib/timer';
+
+const PRESETS = [
+  { focus: 25, rest: 5, label: '25 / 5' },
+  { focus: 50, rest: 10, label: '50 / 10' },
+  { focus: 90, rest: 20, label: '90 / 20' },
+];
+
+const Dial = ({ left, duration, phase }) => {
+  const r = 132;
+  const length = 2 * Math.PI * r;
+  const progress = duration ? 1 - left / duration : 0;
+  return (
+    <div className="relative w-[min(76vw,19rem)] aspect-square mx-auto">
+      <svg viewBox="0 0 300 300" className="w-full h-full -rotate-90" aria-hidden="true">
+        <circle cx="150" cy="150" r={r} fill="none" strokeWidth="14" className="stroke-base-300" />
+        <circle
+          cx="150" cy="150" r={r} fill="none" strokeWidth="14" strokeLinecap="round"
+          strokeDasharray={length} strokeDashoffset={length * (1 - progress)}
+          className={`transition-[stroke-dashoffset] duration-500 ease-linear ${phase === 'focus' ? 'stroke-primary' : 'stroke-info'} ${progress <= 0 ? 'opacity-0' : ''}`}
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-content-center text-center">
+        <p className="timer-digits text-[4.6rem]" role="timer">{clock(left)}</p>
+        <p className="font-display font-semibold text-xl muted">{phase === 'focus' ? 'Focus' : 'Break'}</p>
+      </div>
+    </div>
+  );
+};
 
 const PomodoroPlanner = () => {
-    const [hours, setHours] = useState("");
-    const [tasks, setTasks] = useState("");
-    const [schedule, setSchedule] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+  const timer = useTimer();
+  const [tasks] = useStore('tasks', EMPTY);
+  const [sessions] = useStore('sessions', EMPTY);
+  const [settings, setSettings] = useStore('settings', DEFAULT_SETTINGS);
+  const [plan, setPlan] = useStore('plan', null);
+  const [task, setTask] = useState(timer.task);
+  const [preset, setPreset] = useState(0);
+  const [hours, setHours] = useState('');
+  const openTasks = tasks.filter((t) => !t.completed);
+  const [planTasks, setPlanTasks] = useState(() => openTasks.slice(0, 5).map((t) => t.text).join('\n'));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-    const [timerActive, setTimerActive] = useState(false);
-    const [currentSessionIndex, setCurrentSessionIndex] = useState(0);
-    const [isBreak, setIsBreak] = useState(false);
-    const [timeLeft, setTimeLeft] = useState(0);
-    const [permission, setPermission] = useState("default");
+  const idle = timer.status === 'idle' || timer.status === 'done';
+  const { focus, rest } = PRESETS[preset];
+  const today = minutesOn(sessions, dayKey());
+  const goal = settings.dailyGoal || DEFAULT_SETTINGS.dailyGoal;
+  const todaySessions = sessions.filter((s) => dayKey(s.at) === dayKey());
+  const planRunning = !idle && timer.plan;
+  const { ambient = 'off', volume = 0.5 } = settings;
 
-    useEffect(() => {
-        if (typeof window !== 'undefined' && "Notification" in window) {
-            setPermission(Notification.permission);
-        }
-    }, []);
+  // Off the clock, a short sample plays so you can choose. During focus the timer plays it.
+  const setSound = (change) => {
+    const next = { ambient, volume, ...change };
+    setSettings({ ...DEFAULT_SETTINGS, ...settings, ...next });
+    if (timer.status !== 'running' || timer.phase !== 'focus') previewSound(next.ambient, next.volume);
+  };
 
-    const requestPermission = async () => {
-        if (typeof window !== 'undefined' && "Notification" in window) {
-            try {
-                const perm = await Notification.requestPermission();
-                setPermission(perm);
-            } catch (e) {
-                console.error("Notification permission error", e);
-            }
-        }
-    };
+  const buildPlan = async (e) => {
+    e.preventDefault();
+    const list = planTasks.split('\n').map((t) => t.trim()).filter(Boolean);
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await api('/pomodoro/generate', { available_hours: Number(hours), tasks: list, preferences: { focus_length: focus, break_length: rest } });
+      setPlan({ schedule: data.schedule, createdAt: Date.now() });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
-    const sendNotification = (title, body) => {
-        if (typeof window !== 'undefined' && "Notification" in window && permission === "granted") {
-            try {
-                new Notification(title, { body });
-            } catch (e) {
-                console.error("Notification error", e);
-            }
-        }
-    };
+  const startPlan = (index = 0) => {
+    const step = plan.schedule[index];
+    startTimer({ task: step.task, focus: step.focus_minutes, rest: step.break_minutes, plan: plan.schedule, index });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-        setError("");
-        setSchedule(null);
-        setTimerActive(false);
-        setCurrentSessionIndex(0);
-        setIsBreak(false);
-        setTimeLeft(0);
+  return (
+    <>
+      <PageHeader title="Focus timer">One task, one session. Time you focus here counts towards your day.</PageHeader>
 
-        const taskList = tasks.split('\n').filter(t => t.trim() !== "");
+      <div className="grid xl:grid-cols-[1fr_20rem] gap-5 items-start">
+        <section className="sheet p-6 sm:p-8">
+          <Dial left={idle ? focus * 60 : timer.left} duration={idle ? focus * 60 : timer.duration} phase={idle ? 'focus' : timer.phase} />
 
-        if (!hours || isNaN(hours) || Number(hours) <= 0) {
-            setError("Please enter valid available hours.");
-            setLoading(false);
-            return;
-        }
-
-        if (taskList.length === 0) {
-            setError("Please enter at least one task.");
-            setLoading(false);
-            return;
-        }
-
-        try {
-            const token = localStorage.getItem("token");
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/pomodoro/generate`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify({
-                    available_hours: Number(hours),
-                    tasks: taskList
-                })
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                setSchedule(data.data);
-            } else {
-                setError(data.message || "Failed to generate plan");
-            }
-        } catch (err) {
-            console.error(err);
-            setError("Server error");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const startTimer = () => {
-        if (!schedule?.schedule?.[0]) return;
-
-        if (timeLeft === 0 && !isBreak && currentSessionIndex === 0) {
-            const firstSession = schedule.schedule[0];
-            if (firstSession) {
-                setTimeLeft(firstSession.focus_minutes * 60);
-            }
-        } else if (timeLeft === 0) {
-            const currentSession = schedule.schedule[currentSessionIndex];
-            if (currentSession) {
-                setTimeLeft(isBreak ? (currentSession.break_minutes || 5) * 60 : (currentSession.focus_minutes || 25) * 60);
-            }
-        }
-
-        setTimerActive(true);
-        if (permission === "default") requestPermission();
-    };
-
-    const pauseTimer = () => setTimerActive(false);
-
-    useEffect(() => {
-        let interval = null;
-        if (timerActive && timeLeft > 0) {
-            interval = setInterval(() => {
-                setTimeLeft((prev) => prev - 1);
-            }, 1000);
-        } else if (timeLeft === 0 && timerActive) {
-            handleSessionComplete();
-        }
-        return () => clearInterval(interval);
-    }, [timerActive, timeLeft]);
-
-    const handleSessionComplete = () => {
-        if (!schedule?.schedule) return;
-        const currentSession = schedule.schedule[currentSessionIndex];
-        if (!currentSession) return;
-
-        if (!isBreak) {
-            sendNotification("Pomodoro Complete! 👏", `Great job on ${currentSession.task}. Take a break!`);
-            if (currentSession.break_minutes > 0) {
-                setIsBreak(true);
-                setTimeLeft(currentSession.break_minutes * 60);
-            } else {
-                nextSession();
-            }
-        } else {
-            sendNotification("Break Over ⏰", "Time to get back to work!");
-            setIsBreak(false);
-            nextSession();
-        }
-    };
-
-    const nextSession = () => {
-        if (!schedule?.schedule) return;
-
-        if (currentSessionIndex < schedule.schedule.length - 1) {
-            const nextIdx = currentSessionIndex + 1;
-            setCurrentSessionIndex(nextIdx);
-            const nextSessionData = schedule.schedule[nextIdx];
-            if (nextSessionData) {
-                setTimeLeft((nextSessionData.focus_minutes || 25) * 60);
-            }
-        } else {
-            setTimerActive(false);
-            sendNotification("All Done! 🎉", "You completed your study plan!");
-            alert("Plan Completed! Great job!");
-        }
-    };
-
-    const formatTime = (seconds) => {
-        if (isNaN(seconds) || seconds < 0) return "0:00";
-        const m = Math.floor(seconds / 60);
-        const s = seconds % 60;
-        return `${m}:${s < 10 ? '0' : ''}${s}`;
-    };
-
-    const currentSession = schedule?.schedule?.[currentSessionIndex];
-    const currentTaskName = currentSession?.task || "Session";
-    
-    // Calculate progress for radial timer
-    const totalCurrentDuration = isBreak 
-        ? (currentSession?.break_minutes || 5) * 60 
-        : (currentSession?.focus_minutes || 25) * 60;
-    const progressPercentage = totalCurrentDuration > 0 ? ((totalCurrentDuration - timeLeft) / totalCurrentDuration) * 100 : 0;
-
-    return (
-        <div className="w-full flex flex-col items-center gap-10">
-            {/* Input Section */}
-            <div className={`w-full transition-all duration-700 ease-in-out ${schedule ? 'opacity-80 scale-95 max-w-4xl' : 'opacity-100 scale-100 max-w-2xl'}`}>
-                <div className="card bg-base-100/60 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] hover:shadow-[0_20px_60px_rgba(16,97,45,0.2)] border border-base-300 relative overflow-hidden transition-shadow duration-500 hover:-translate-y-2 animate-fade-in-up">
-                    <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-accent/20 via-transparent to-primary/20 blur-2xl -z-10"></div>
-                    
-                    <div className="card-body p-8">
-                        <h2 className="text-3xl font-extrabold mb-6 flex items-center justify-center gap-3 drop-shadow-sm">
-                            <span className="text-primary animate-pulse">⏱️</span> AI Study Planner
-                        </h2>
-
-                        <div className="flex flex-col gap-6">
-                            <div className="form-control w-full">
-                                <label className="label font-bold text-base-content/80 text-lg">Available Hours</label>
-                                <input
-                                    type="number"
-                                    className="input input-lg input-bordered input-primary bg-base-200/50 focus:bg-base-100 transition-all text-xl font-bold shadow-inner"
-                                    placeholder="e.g. 4"
-                                    value={hours}
-                                    onChange={(e) => setHours(e.target.value)}
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label font-bold text-base-content/80 text-lg">Tasks to Complete</label>
-                                <textarea
-                                    className="textarea textarea-bordered textarea-primary bg-base-200/50 focus:bg-base-100 transition-all text-lg resize-none shadow-inner h-32"
-                                    placeholder="Physics Chapter 1&#10;Chemistry Revision"
-                                    value={tasks}
-                                    onChange={(e) => setTasks(e.target.value)}
-                                />
-                            </div>
-
-                            <button 
-                                className="btn btn-primary btn-lg rounded-full mt-4 shadow-[0_0_20px_rgba(16,97,45,0.5)] hover:shadow-[0_0_30px_rgba(16,97,45,0.8)] border-none text-lg tracking-wide group relative overflow-hidden" 
-                                onClick={handleSubmit} 
-                                disabled={loading}
-                            >
-                                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
-                                {loading ? <span className="loading loading-spinner loading-md"></span> : "Generate AI Plan"}
-                            </button>
-                            {error && <p className="text-error text-center font-medium mt-2 animate-bounce">{error}</p>}
-                        </div>
-                    </div>
-                </div>
+          {idle ? (
+            <form
+              className="mt-7 max-w-md mx-auto space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                startTimer({ task: task.trim(), focus, rest });
+              }}
+            >
+              {timer.status === 'done' && <p className="text-center font-display font-bold text-xl">Plan finished. Well done.</p>}
+              <div className="flex justify-center gap-2" role="radiogroup" aria-label="Session length">
+                {PRESETS.map((p, i) => (
+                  <button key={p.label} type="button" role="radio" aria-checked={preset === i} aria-label={`${p.focus} minutes focus, ${p.rest} minutes break`} onClick={() => setPreset(i)} className={`btn btn-sm ${preset === i ? 'btn-primary' : 'btn-outline'}`}>{p.label}</button>
+                ))}
+              </div>
+              <div>
+                <label className="label-text-strong" htmlFor="focus-task">Working on</label>
+                <input id="focus-task" className="field" list="open-tasks" value={task} onChange={(e) => setTask(e.target.value)} placeholder="Optional" maxLength={200} />
+                <datalist id="open-tasks">{openTasks.map((t) => <option key={t.id} value={t.text} />)}</datalist>
+              </div>
+              <button className="btn btn-primary w-full btn-lg"><Icon name="play" size={18} /> Start focusing</button>
+            </form>
+          ) : (
+            <div className="mt-6 text-center">
+              <p className="text-xl font-semibold min-h-[1.75rem]">
+                {timer.phase === 'focus' ? timer.task || 'Deep work' : 'Stand up, drink some water, look far away.'}
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                {timer.status === 'running' && <button className="btn btn-neutral btn-lg" onClick={pauseTimer}><Icon name="pause" /> Pause</button>}
+                {timer.status === 'paused' && <button className="btn btn-primary btn-lg" onClick={resumeTimer}><Icon name="play" size={18} /> Resume</button>}
+                {timer.status === 'ready' && <button className="btn btn-primary btn-lg" onClick={beginReady}><Icon name="play" size={18} /> Start {timer.phase === 'focus' ? 'next session' : 'break'}</button>}
+                <button className="btn btn-outline btn-lg" onClick={skipPhase}><Icon name="skip" /> {timer.phase === 'focus' ? 'Finish early' : 'Skip break'}</button>
+                <button className="btn btn-ghost btn-lg" onClick={stopTimer}>Stop</button>
+              </div>
+              {timer.phase === 'focus' && <p className="muted mt-4">Finishing early still counts the full minutes you did. Stop discards this session.</p>}
             </div>
+          )}
+        </section>
 
-            {/* Timer & Output Section */}
-            {schedule && schedule.schedule && schedule.schedule.length > 0 && (
-                <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 animate-fade-in-up">
-                    
-                    {/* Left: Timer Display */}
-                    <div className="lg:col-span-5 flex flex-col items-center justify-center">
-                        <div className="card bg-base-100/40 backdrop-blur-xl border border-base-300 shadow-2xl p-10 flex flex-col items-center w-full relative overflow-hidden">
-                            
-                            {/* Glowing effect behind timer */}
-                            <div className={`absolute inset-0 blur-3xl opacity-30 transition-colors duration-1000 -z-10 ${isBreak ? 'bg-info' : 'bg-error'}`}></div>
-
-                            <h3 className="text-2xl font-bold mb-8 text-base-content tracking-wide drop-shadow-sm">
-                                {isBreak ? "Break Time ☕" : "Deep Focus 🧠"}
-                            </h3>
-
-                            {/* Neon Radial Progress */}
-                            <div 
-                                className={`radial-progress transition-all duration-1000 ease-in-out font-mono text-5xl font-bold drop-shadow-lg shadow-inner ${isBreak ? 'text-info' : 'text-error'}`} 
-                                style={{ "--value": progressPercentage, "--size": "16rem", "--thickness": "1rem" }} 
-                                role="progressbar"
-                            >
-                                {formatTime(timeLeft)}
-                            </div>
-
-                            <p className="mt-8 text-lg font-medium text-base-content/80 text-center px-4">
-                                {isBreak ? "Relax, stretch, and grab water." : `Working on: ${currentTaskName}`}
-                            </p>
-
-                            <div className="mt-8 flex gap-4">
-                                {!timerActive ? (
-                                    <button className={`btn btn-lg rounded-full px-10 shadow-lg ${isBreak ? 'btn-info shadow-info/40' : 'btn-error shadow-error/40'}`} onClick={startTimer}>
-                                        ▶ Start
-                                    </button>
-                                ) : (
-                                    <button className="btn btn-neutral btn-lg rounded-full px-10 shadow-lg" onClick={pauseTimer}>
-                                        ⏸ Pause
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="flex gap-4 w-full mt-6">
-                            <div className="flex-1 bg-base-100/60 backdrop-blur-md rounded-2xl p-4 text-center border border-base-300 shadow-md">
-                                <div className="text-sm font-bold text-base-content/50 uppercase tracking-wider">Total Sessions</div>
-                                <div className="text-3xl font-extrabold text-primary drop-shadow-sm">{schedule.schedule.length}</div>
-                            </div>
-                            <div className="flex-1 bg-base-100/60 backdrop-blur-md rounded-2xl p-4 text-center border border-base-300 shadow-md">
-                                <div className="text-sm font-bold text-base-content/50 uppercase tracking-wider">Focus Time</div>
-                                <div className="text-3xl font-extrabold text-accent drop-shadow-sm">{schedule.schedule.reduce((acc, curr) => acc + (curr.focus_minutes || 0), 0)}m</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Right: Timeline */}
-                    <div className="lg:col-span-7 bg-base-100/40 backdrop-blur-xl border border-base-300 shadow-2xl rounded-3xl p-8 max-h-[700px] overflow-y-auto custom-scrollbar relative">
-                        <h3 className="text-2xl font-bold mb-6 text-base-content/80 sticky top-0 bg-base-100/80 backdrop-blur-md py-2 z-10 border-b border-base-200">Session Timeline</h3>
-                        <ul className="steps steps-vertical w-full">
-                            {schedule.schedule.map((session, index) => {
-                                const isPast = index < currentSessionIndex;
-                                const isCurrent = index === currentSessionIndex;
-                                return (
-                                    <li 
-                                        key={index} 
-                                        className={`step ${isPast ? 'step-primary' : isCurrent ? (isBreak ? 'step-info animate-pulse' : 'step-error animate-pulse') : ''}`}
-                                    >
-                                        <div className={`w-full text-left ml-4 mb-8 transition-all duration-500 ${isCurrent ? 'scale-105' : isPast ? 'opacity-50' : 'opacity-80'}`}>
-                                            <div className={`card shadow-md border ${isCurrent && !isBreak ? 'border-error/50 bg-error/10' : 'border-base-300 bg-base-100/80'}`}>
-                                                <div className="card-body p-5">
-                                                    <div className="flex justify-between items-center mb-2">
-                                                        <h4 className={`text-lg font-bold ${isPast ? 'line-through text-base-content/50' : 'text-base-content'}`}>{session.task}</h4>
-                                                        <div className="badge badge-primary badge-outline">Focus: {session.focus_minutes}m</div>
-                                                    </div>
-                                                    {session.note && <p className="text-sm text-base-content/70 italic bg-base-200/50 p-2 rounded-lg">{session.note}</p>}
-                                                </div>
-                                            </div>
-
-                                            {session.break_minutes > 0 && (
-                                                <div className={`card shadow-sm border mt-3 ${isCurrent && isBreak ? 'border-info/50 bg-info/10' : 'border-base-200 bg-base-200/30'}`}>
-                                                    <div className="card-body p-3 flex flex-row justify-between items-center">
-                                                        <span className="font-medium text-base-content/70">☕ Break Time</span>
-                                                        <div className="badge badge-info badge-outline">Rest: {session.break_minutes}m</div>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                </div>
+        <aside className="space-y-5">
+          <section className="sheet p-5">
+            <h2 className="text-lg font-bold">Today</h2>
+            <p className="font-display font-bold text-4xl mt-1 tabular-nums">{formatMinutes(today)}</p>
+            <p className="muted">{today >= goal ? 'Daily goal reached.' : `${formatMinutes(goal - today)} left to reach your goal.`}</p>
+            <progress className="progress progress-primary mt-3 h-2.5" value={Math.min(today, goal)} max={goal} aria-label="Daily goal" />
+            {todaySessions.length > 0 && (
+              <ul className="mt-4 divide-y divide-base-300 text-[0.98rem]">
+                {todaySessions.slice(-5).reverse().map((s) => (
+                  <li key={s.id} className="flex justify-between gap-3 py-1.5">
+                    <span className="truncate">{s.task || 'Focus session'}</span>
+                    <span className="muted shrink-0">{s.minutes} min</span>
+                  </li>
+                ))}
+              </ul>
             )}
-        </div>
-    );
+          </section>
+
+          <section className="sheet p-5">
+            <h2 className="text-lg font-bold">Background sound</h2>
+            <p className="muted mb-3">Plays while you focus, stops in breaks.</p>
+            <Segmented label="Background sound" options={SOUNDS} value={ambient} onChange={(value) => setSound({ ambient: value })} />
+            {ambient !== 'off' && (
+              <label className="block mt-4">
+                <span className="label-text-strong">Volume</span>
+                <input type="range" min="0.05" max="1" step="0.05" className="range range-primary range-sm" value={volume} onChange={(e) => setSound({ volume: Number(e.target.value) })} />
+              </label>
+            )}
+          </section>
+        </aside>
+      </div>
+
+      <section className="mt-10 grid xl:grid-cols-[22rem_1fr] gap-8 items-start">
+        <form onSubmit={buildPlan} className="sheet p-6 space-y-4">
+          <div>
+            <h2 className="text-2xl font-bold">Plan the whole day</h2>
+            <p className="muted mt-1">Say how long you have and what to cover. Banku splits it into sessions.</p>
+          </div>
+          <div>
+            <label className="label-text-strong" htmlFor="hours">Hours available</label>
+            <input id="hours" type="number" min="0.5" max="16" step="0.5" className="field" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="4" required />
+          </div>
+          <div>
+            <label className="label-text-strong" htmlFor="plan-tasks">What to cover, one per line</label>
+            <textarea id="plan-tasks" rows="5" className="field" value={planTasks} onChange={(e) => setPlanTasks(e.target.value)} placeholder={'Physics chapter 1\nChemistry revision'} required />
+          </div>
+          <ErrorNote>{error}</ErrorNote>
+          <button className="btn btn-primary w-full" disabled={busy}>{busy ? <Busy>Planning your day</Busy> : <><Icon name="spark" /> Make a plan</>}</button>
+        </form>
+
+        {plan?.schedule?.length > 0 ? (
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <h3 className="text-xl font-bold">
+                {plan.schedule.length} sessions, {formatMinutes(plan.schedule.reduce((sum, s) => sum + s.focus_minutes, 0))} of focus
+              </h3>
+              <div className="flex gap-2">
+                <button className="btn btn-sm btn-ghost" onClick={() => setPlan(null)}>Clear</button>
+                {!planRunning && <button className="btn btn-sm btn-primary" onClick={() => startPlan()}><Icon name="play" size={14} /> Start plan</button>}
+              </div>
+            </div>
+            <ol className="sheet px-4 py-1 divide-y divide-base-300">
+              {plan.schedule.map((step, i) => {
+                const past = planRunning && i < timer.index;
+                const now = planRunning && i === timer.index;
+                return (
+                  <li key={i} className={`flex gap-4 py-3.5 px-2 ${now ? 'bg-primary/10' : ''}`}>
+                    <span className={`bubble mt-0.5 ${past ? 'bubble-filled' : now ? 'border-primary text-primary' : ''}`}>{past ? <Icon name="check" size={16} /> : i + 1}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-lg font-semibold leading-snug ${past ? 'muted line-through' : ''}`}>{step.task}</p>
+                      {step.note && <p className="muted">{step.note}</p>}
+                    </div>
+                    <p className="text-right shrink-0 tabular-nums">{step.focus_minutes} min<span className="block muted text-[0.95rem]">{step.break_minutes ? `${step.break_minutes} min break` : 'no break'}</span></p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ) : (
+          <div className="hidden xl:grid place-items-center h-full min-h-[14rem] rounded-card border-[1.5px] border-dashed border-base-content/25 muted text-center px-8">
+            Your session plan will appear here.
+          </div>
+        )}
+      </section>
+    </>
+  );
 };
 
 export default PomodoroPlanner;

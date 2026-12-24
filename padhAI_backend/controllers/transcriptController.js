@@ -1,35 +1,15 @@
-const axios = require('axios');
+const ApiError = require("../utils/ApiError");
+const asyncHandler = require("../utils/AsyncHandler");
+const { callModelServer } = require("../utils/aiClient");
+const { languageRule } = require("../utils/language");
+const { str } = require("../utils/validate");
 
-const YoutubeTranscript = async (req, res) => {
-    try {
-        const { youtube_url } = req.body;
-        
-        if (!youtube_url) {
-            return res.status(400).json({ error: 'YouTube URL is required' });
-        }
-
-        // Call Python model server
-        const pythonUrl = process.env.PYTHON_SERVER_URL || 'http://localhost:8000';
-        const response = await axios.post(`${pythonUrl}/api/transcript/summary`, {
-            youtube_url
-        });
-
-        res.json(response.data);
-        
-    } catch (error) {
-        console.error('Error processing transcript:', error.message);
-        
-        if (error.response) {
-            // Error from Python server
-            res.status(error.response.status).json(error.response.data);
-        } else {
-            // Network error or other issue
-            res.status(500).json({ 
-                error: 'Failed to connect to model server',
-                details: error.message 
-            });
-        }
+const YoutubeTranscript = asyncHandler(async (req, res) => {
+    const youtube_url = str(req.body?.youtube_url, { name: "YouTube URL", max: 300, required: true });
+    if (!/(youtube\.com|youtu\.be)\//i.test(youtube_url)) {
+        throw new ApiError(400, "That does not look like a YouTube link");
     }
-};
+    res.json(await callModelServer("/api/transcript/summary", { youtube_url, language: languageRule(req.body?.language) }));
+});
 
 module.exports = { YoutubeTranscript };
