@@ -18,7 +18,7 @@ const MistakeBook = () => {
   const subjects = [...new Set(book.map((m) => m.subject))];
   const shown = subject === 'ALL' || !subjects.includes(subject) ? book : book.filter((m) => m.subject === subject);
 
-  const practise = () => {
+  const practice = () => {
     window.scrollTo(0, 0);
     setQuiz({ key: Date.now(), questions: pickQuestions(shown, 15) });
   };
@@ -36,12 +36,12 @@ const MistakeBook = () => {
 
   return (
     <>
-      <PageHeader title="Mistake book" actions={shown.length > 0 && <button className="btn btn-primary" onClick={practise}><Icon name="play" size={16} /> Practise {shown.length > 1 ? `these ${Math.min(15, shown.length)}` : 'this one'}</button>}>
+      <PageHeader title="Mistake book" actions={shown.length > 0 && <button className="btn btn-primary" onClick={practice}><Icon name="play" size={16} /> Practice {shown.length > 1 ? `these ${Math.min(15, shown.length)}` : 'this one'}</button>}>
         Every question you get wrong lands here. Answer it right in any set and it leaves.
       </PageHeader>
 
       {book.length === 0 ? (
-        <EmptyState title="No mistakes waiting" action={<Link to="/space/questions" className="btn btn-primary">Practise questions</Link>}>
+        <EmptyState title="No mistakes waiting" action={<Link to="/space/questions" className="btn btn-primary">Practice questions</Link>}>
           Wrong answers from practice and mock tests will collect here.
         </EmptyState>
       ) : (

@@ -67,8 +67,8 @@ const CommandPalette = () => {
         .flatMap((s) => chaptersFor(chapters, s))
         .filter((c) => hit(c.name))
         .slice(0, 5)
-        .map((c) => ({ key: c.id, icon: 'chapters', label: c.name, kind: 'Practise', run: () => navigate(`/space/questions?subject=${c.subject}&topic=${encodeURIComponent(c.name)}`) })),
-      ...subjects.filter((s) => hit(SUBJECTS[s])).map((s) => ({ key: s, icon: 'practice', label: `Practise ${SUBJECTS[s]}`, run: () => navigate('/space/questions') })),
+        .map((c) => ({ key: c.id, icon: 'chapters', label: c.name, kind: 'Practice', run: () => navigate(`/space/questions?subject=${c.subject}&topic=${encodeURIComponent(c.name)}`) })),
+      ...subjects.filter((s) => hit(SUBJECTS[s])).map((s) => ({ key: s, icon: 'practice', label: `Practice ${SUBJECTS[s]}`, run: () => navigate('/space/questions') })),
       ...(hit('switch theme dark light') ? [{ key: 'theme', icon: 'sun', label: 'Switch theme', run: toggleTheme }] : []),
       { key: 'ask', icon: 'spark', label: `Ask Banku “${query.trim()}”`, run: () => askBanku(query.trim()) },
     ];

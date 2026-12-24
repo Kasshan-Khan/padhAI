@@ -47,7 +47,7 @@ const App = () => (
 
         <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />
-          {['/learn', '/practise', '/plan'].map((path) => <Route key={path} path={path} element={<Hub />} />)}
+          {['/learn', '/practice', '/plan'].map((path) => <Route key={path} path={path} element={<Hub />} />)}
           <Route path="/progress" element={<Progress />} />
           <Route path="/short-notes" element={<ShortNotes />} />
           <Route path="/space/lectures" element={<Lectures />} />
@@ -65,6 +65,7 @@ const App = () => (
 
         {/* Old addresses, so existing links and bookmarks keep working */}
         <Route path="/space" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/practise" element={<Navigate to="/practice" replace />} />
         <Route path="/personalized-learning" element={<Navigate to="/pomodoro" replace />} />
         {['/upload', '/video-input', '/loading', '/download'].map((path) => (
           <Route key={path} path={path} element={<Navigate to="/short-notes" replace />} />

@@ -98,7 +98,7 @@ const TryIt = ({ loggedIn, index, setIndex }) => {
 
 const WAYS = [
   { ...pageAt('/short-notes'), title: 'Make notes', text: 'From any lecture link or PDF' },
-  { ...pageAt('/space/questions'), title: 'Practise', text: 'With the reason for every answer' },
+  { ...pageAt('/space/questions'), title: 'Practice', text: 'With the reason for every answer' },
   { ...pageAt('/flashcards'), title: 'Revise', text: 'Flashcards made from your notes' },
   { ...ASK, title: ASK.label, text: 'Send a photo, see how to solve it' },
 ];

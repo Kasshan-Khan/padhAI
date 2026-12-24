@@ -122,7 +122,7 @@ const Chapters = () => {
 
   return (
     <>
-      <PageHeader title="Chapters">Fill a bubble when you have learnt, practised or revised a chapter. Tap a name for more.</PageHeader>
+      <PageHeader title="Chapters">Fill a bubble when you have learnt, practiced or revised a chapter. Tap a name for more.</PageHeader>
 
       <div className="max-w-3xl mx-auto">
         <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-7" role="radiogroup" aria-label="Subject">
@@ -149,7 +149,7 @@ const Chapters = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
           <Segmented label="Show" options={FILTERS} value={filter} onChange={setFilter} />
-          <p className="muted text-[0.95rem]" aria-hidden="true"><b>L</b>earnt, <b>P</b>ractised, <b>R</b>evised</p>
+          <p className="muted text-[0.95rem]" aria-hidden="true"><b>L</b>earnt, <b>P</b>racticed, <b>R</b>evised</p>
         </div>
 
         <ul className="sheet px-4 sm:px-6 divide-y divide-base-300 empty:hidden">

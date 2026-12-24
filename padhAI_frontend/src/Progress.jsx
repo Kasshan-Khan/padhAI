@@ -44,8 +44,8 @@ const Progress = () => {
     return (
       <>
         <PageHeader title="Progress">Your study days, scores and weak topics in one place.</PageHeader>
-        <EmptyState title="Nothing to show yet" action={<Link to="/space/questions" className="btn btn-primary">Practise 10 questions</Link>}>
-          Focus with the timer, practise questions or review flashcards, and this page fills up.
+        <EmptyState title="Nothing to show yet" action={<Link to="/space/questions" className="btn btn-primary">Practice 10 questions</Link>}>
+          Focus with the timer, practice questions or review flashcards, and this page fills up.
         </EmptyState>
       </>
     );
@@ -88,12 +88,12 @@ const Progress = () => {
             <ul className="divide-y divide-base-300 mt-2">
               {weak.map((t) => (
                 <TopicRow key={t.key} topic={t}>
-                  <Link className="btn btn-sm btn-primary" to={`/space/questions?subject=${t.subject}&topic=${encodeURIComponent(t.topic)}`}>Practise</Link>
+                  <Link className="btn btn-sm btn-primary" to={`/space/questions?subject=${t.subject}&topic=${encodeURIComponent(t.topic)}`}>Practice</Link>
                 </TopicRow>
               ))}
             </ul>
           ) : (
-            <p className="muted mt-2">{topics.length ? 'No weak topics right now. Every topic you have practised is at 70% or more.' : 'Answer at least three questions on a topic and it will be judged here.'}</p>
+            <p className="muted mt-2">{topics.length ? 'No weak topics right now. Every topic you have practiced is at 70% or more.' : 'Answer at least three questions on a topic and it will be judged here.'}</p>
           )}
           {strong.length > 0 && (
             <>

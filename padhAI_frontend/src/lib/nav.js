@@ -1,6 +1,6 @@
-import { AskArt, CardsArt, ChaptersArt, FormulaArt, LecturesArt, MistakesArt, NotesArt, PractiseArt, PrioritiesArt, ProgressArt, SettingsArt, TasksArt, TeachersArt, TimerArt } from '../components/Art';
+import { AskArt, CardsArt, ChaptersArt, FormulaArt, LecturesArt, MistakesArt, NotesArt, PracticeArt, PrioritiesArt, ProgressArt, SettingsArt, TasksArt, TeachersArt, TimerArt } from '../components/Art';
 
-// Five places. Learn, Practise and Plan each open a page of picture tiles.
+// Five places. Learn, Practice and Plan each open a page of picture tiles.
 export const NAV = [
   { to: '/dashboard', label: 'Today', icon: 'today' },
   {
@@ -13,9 +13,9 @@ export const NAV = [
     ],
   },
   {
-    to: '/practise', label: 'Practise', icon: 'edit',
+    to: '/practice', label: 'Practice', icon: 'edit',
     items: [
-      { to: '/space/questions', label: 'Questions', icon: 'practice', tone: 'peach', Art: PractiseArt },
+      { to: '/space/questions', label: 'Questions', icon: 'practice', tone: 'peach', Art: PracticeArt },
       { to: '/flashcards', label: 'Flashcards', icon: 'cards', tone: 'sand', Art: CardsArt },
       { to: '/mistakes', label: 'Mistake book', icon: 'mistakes', tone: 'sage', Art: MistakesArt },
     ],

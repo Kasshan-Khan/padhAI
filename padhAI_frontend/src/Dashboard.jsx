@@ -65,7 +65,7 @@ const Dashboard = () => {
   const sun = { progress, label: progress >= 1 ? 'Goal reached' : `${formatMinutes(minutes)} studied`, goal: `Goal ${formatMinutes(goal)}` };
   const ways = [
     { ...pageAt('/short-notes'), title: 'Make notes', text: 'From a lecture or PDF' },
-    { ...pageAt('/space/questions'), title: 'Practise', text: 'Questions with answers' },
+    { ...pageAt('/space/questions'), title: 'Practice', text: 'Questions with answers' },
     { ...pageAt('/flashcards'), title: 'Revise', text: cards ? `${cards} ${cards === 1 ? 'flashcard' : 'flashcards'} waiting` : 'With flashcards' },
     { ...ASK, title: ASK.label, text: 'Type it or send a photo', onClick: openChat },
   ];
